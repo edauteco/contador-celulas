@@ -25,6 +25,17 @@
   label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mut);font-weight:600}
   input[type=number],select{font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fbfcfd;color:var(--ink);width:100%;min-width:0}
   input:focus,select:focus{outline:none;border-color:var(--pri)}
+  .modo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .modo button{font:inherit;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-size:20px;color:var(--ink)}
+  .modo button span{font-size:13px;font-weight:800}
+  .modo button small{font-size:11px;color:var(--mut);font-weight:600}
+  .modo button.on{border-color:var(--pri);background:#e6f5f0;box-shadow:0 0 0 2px rgba(31,138,112,.15)}
+  .modo button.on span{color:var(--pri2)}
+  .digRow{display:grid;grid-template-columns:44px 1fr 1fr;gap:10px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
+  .digRow:last-child{border-bottom:0}
+  .digRow b{font-size:17px;padding-bottom:10px}
+  .digRow label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);font-weight:600}
+  .digRow input{font-size:20px;font-weight:700;text-align:center}
   .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
   .tabs::-webkit-scrollbar{display:none}
   .tab{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);display:flex;gap:7px;align-items:center;cursor:pointer}
@@ -141,6 +152,18 @@
     </label>
   </section>
 
+  <div class="modo" id="modo">
+    <button data-m="camara">🔬<span>Câmara inteira</span><small>1 foto, 4 quadrantes</small></button>
+    <button data-m="foto">📷<span>Por quadrante</span><small>1 foto cada</small></button>
+    <button data-m="digitar">✍️<span>Digitar</span><small>contei no olho</small></button>
+  </div>
+
+  <section class="card" id="digCard" hidden>
+    <h3>Digite quanto contou em cada quadrante</h3>
+    <div id="digList"></div>
+    <p class="tip" style="margin:10px 0 0">Dica: o “Enter” do teclado pula para o próximo campo.</p>
+  </section>
+
   <nav class="tabs" id="tabs"></nav>
 
   <div class="viewer" id="viewer">
@@ -148,13 +171,13 @@
     <div class="empty" id="empty">
       <svg width="74" height="74" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="35" fill="#16303f"/><g stroke="#2e5568" stroke-width="1.4"><path d="M12 27h50M12 37h50M12 47h50M27 12v50M37 12v50M47 12v50"/></g><circle cx="31" cy="31" r="5" fill="none" stroke="#22c77a" stroke-width="2.4"/><circle cx="44" cy="42" r="5" fill="none" stroke="#22c77a" stroke-width="2.4"/><circle cx="43" cy="28" r="4" fill="rgba(255,79,163,.3)" stroke="#ff4fa3" stroke-width="2.2"/></svg>
       <h2 id="emptyT">Quadrante 1</h2>
-      <p>Tire uma foto do quadrante pela ocular do microscópio. Eu acho as células sozinho e você corrige com um toque.</p>
-      <div style="font-size:12px;color:#7f9aab;font-weight:700;letter-spacing:.5px;margin-top:4px">EXPERIMENTAR COM UM EXEMPLO</div>
+      <p id="emptyP"></p>
+      <div id="exemplos" style="display:flex;flex-direction:column;gap:10px;align-items:center"><div style="font-size:12px;color:#7f9aab;font-weight:700;letter-spacing:.5px;margin-top:4px">EXPERIMENTAR COM UM EXEMPLO</div>
       <div class="row" style="justify-content:center">
         <button class="btn ghost ex" data-ex="exemplos/hemacias.jpg" style="color:#9fdcc8;border-color:#2e5568;padding:9px 12px;font-size:13px">🩸 Hemácias (foto real)</button>
         <button class="btn ghost ex" data-ex="exemplos/celulas-contraste-de-fase.jpg" style="color:#9fdcc8;border-color:#2e5568;padding:9px 12px;font-size:13px">🔬 Contraste de fase (foto real)</button>
         <button class="btn ghost" id="demo" style="color:#9fdcc8;border-color:#2e5568;padding:9px 12px;font-size:13px">✨ Vivas e mortas (simulado)</button>
-      </div>
+      </div></div>
     </div>
     <div class="hud" id="hud" hidden>
       <span class="pill"><span class="dot" style="background:var(--viva)"></span><span id="hV">0</span> vivas</span>
@@ -168,13 +191,19 @@
     <div class="busy" id="busy"><div class="spin"></div>Procurando células…</div>
   </div>
 
-  <div class="actions">
+  <div class="actions" id="acts">
     <button class="btn pri" id="bCam">📷 Tirar foto</button>
     <button class="btn sec" id="bGal">🖼️ Galeria</button>
     <button class="btn sec" id="bUndo" title="Desfazer" disabled>↶</button>
   </div>
   <input type="file" id="fCam" accept="image/*" capture="environment" hidden />
   <input type="file" id="fGal" accept="image/*" multiple hidden />
+
+  <section class="card" id="mcard" hidden>
+    <h3>Grade da câmara</h3>
+    <p class="tip" style="margin:0 0 12px">Confira se o quadrado branco está nos <b>4 cantos da grade inteira</b> (os 9 quadrados grandes). Se não estiver, arraste as bolinhas brancas e toque em recontar. Toque num quadrante para ver e corrigir as células dele.</p>
+    <button class="btn pri" id="bRecontar" style="width:100%">🔍 Recontar os 4 quadrantes</button>
+  </section>
 
   <section class="card" id="qcard" hidden>
     <h3>Bordas que contam neste quadrante</h3>
@@ -399,6 +428,7 @@ function structureMap(P, k) {
   const lines = openLine(d, w, h, k, true), lv = openLine(d, w, h, k, false);
   const out = new Float32Array(w * h);
   for (let i = 0; i < w * h; i++) { const l = lines[i] > lv[i] ? lines[i] : lv[i]; const v = d[i] - l; out[i] = (v > 0 ? v : 0) * P.valid[i]; }
+  P.lh = lines; P.lv = lv;
   return out;
 }
 function maskFrom(s, w, h, T) {
@@ -469,6 +499,10 @@ function detect(Q) {
     const c = { x, y, r: clampi(v * 1.05, 0.7 * r, 1.5 * r), dead: false };
     cells.push(c); const key = gx + ',' + gy; (grid.get(key) || grid.set(key, []).get(key)).push(c);
   }
+  // cruzamento de linhas da grade parece "bolinha": descarta o que cai bem em cima de um cruzamento
+  { const sd = robust(P.d, 7), tl = sd.med + 4 * sd.mad, rr = Math.max(1, Math.round(r * 0.35));
+    const near = (m, x, y) => { let mx = 0; for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const xx = clampi(Math.round(x) + dx, 0, w - 1), yy = clampi(Math.round(y) + dy, 0, h - 1); const v = m[yy * w + xx]; if (v > mx) mx = v; } return mx; };
+    for (let i = cells.length - 1; i >= 0; i--) { const c = cells[i]; if (near(P.lh, c.x, c.y) > tl && near(P.lv, c.x, c.y) > tl) cells.splice(i, 1); } }
   if (Q.deadAuto) for (const c of cells) c.dead = deadScore(Q, c) > Q.deadThr;
   Q.autoCells = cells;
   Q.origAuto = cells.map(c => ({ x: Math.round(c.x * 10) / 10, y: Math.round(c.y * 10) / 10, r: Math.round(c.r * 10) / 10, morta: c.dead }));
@@ -524,41 +558,81 @@ function classify(Q) {
 
 /* ===================== Estado e interface ===================== */
 const $ = (id) => document.getElementById(id);
-const S = { cur: 0, quads: [] };
+const S = { cur: 0, quads: [], modo: 'camara', master: { has: false, isMaster: true, cells: [], edits: [] } };
+const cur = () => S.cur === -1 ? S.master : S.quads[S.cur];
+// grade inteira (3×3 quadrados grandes): ponto (u,v) por interpolação bilinear dos 4 cantos
+const bil = (q, u, v) => [0, 1].map(k => (1 - u) * (1 - v) * q[0][k] + u * (1 - v) * q[1][k] + u * v * q[2][k] + (1 - u) * v * q[3][k]);
+const CANTOS = [[0, 0], [2 / 3, 0], [0, 2 / 3], [2 / 3, 2 / 3]]; // Q1 sup-esq, Q2 sup-dir, Q3 inf-esq, Q4 inf-dir
+const quadDoCanto = (g, k) => { const [u, v] = CANTOS[k], t = 1 / 3; return [bil(g, u, v), bil(g, u + t, v), bil(g, u + t, v + t), bil(g, u, v + t)]; };
 const DEF = (i) => ({ has: false, edits: [], sens: 5, rUser: null, deadAuto: false, deadThr: 2, bordas: (i % 4) < 2 ? 'cd' : 'be', nV: 0, nM: 0 });
 function loadPrefs() {
-  try { const p = JSON.parse(localStorage.getItem('contador-celulas') || '{}'); if (p.nq) $('nq').value = p.nq; if (p.dil) $('dil').value = p.dil; if (p.vol) $('vol').value = p.vol; S.pref = p; } catch { S.pref = {}; }
+  try { const p = JSON.parse(localStorage.getItem('contador-celulas') || '{}'); if (p.nq) $('nq').value = p.nq; if (p.dil) $('dil').value = p.dil; if (p.vol) $('vol').value = p.vol; if (p.modo) S.modo = p.modo; S.pref = p; } catch { S.pref = {}; }
 }
 function savePrefs() {
-  const Q = S.quads[S.cur] || {};
-  const p = { nq: $('nq').value, dil: $('dil').value, vol: $('vol').value, sens: Q.sens ?? S.pref.sens, deadAuto: Q.deadAuto ?? S.pref.deadAuto, deadThr: Q.deadThr ?? S.pref.deadThr };
+  const Q = cur() || {};
+  const p = { modo: S.modo, nq: $('nq').value, dil: $('dil').value, vol: $('vol').value, sens: Q.sens ?? S.pref.sens, deadAuto: Q.deadAuto ?? S.pref.deadAuto, deadThr: Q.deadThr ?? S.pref.deadThr };
   S.pref = p; localStorage.setItem('contador-celulas', JSON.stringify(p));
 }
 function newQuad(i) { const q = DEF(i); if (S.pref.sens) q.sens = +S.pref.sens; if (S.pref.deadAuto) q.deadAuto = true; if (S.pref.deadThr) q.deadThr = +S.pref.deadThr; return q; }
 function ensureQuads() {
+  if (S.modo === 'camara') { $('nq').value = 4; $('nq').disabled = true; } else $('nq').disabled = false;
   const n = +$('nq').value;
   while (S.quads.length < n) S.quads.push(newQuad(S.quads.length));
   S.quads.length = n; if (S.cur >= n) S.cur = n - 1;
+  if (S.modo !== 'camara' && S.cur < 0) S.cur = 0;
 }
 function renderTabs() {
   const t = $('tabs'); t.innerHTML = '';
+  if (S.modo === 'camara') {
+    const b = document.createElement('button'); b.className = 'tab' + (S.cur === -1 ? ' on' : '');
+    b.innerHTML = `🔬 Câmara ${S.master.has ? '<span class="ok"></span>' : '<small>📷</small>'}`;
+    b.onclick = () => { S.cur = -1; refreshAll(true); }; t.appendChild(b);
+  }
   S.quads.forEach((q, i) => {
     const b = document.createElement('button'); b.className = 'tab' + (i === S.cur ? ' on' : '');
-    b.innerHTML = q.has ? `<span class="ok"></span>Q${i + 1} <small>${q.nV}${q.nM ? ' · ' + q.nM + '✝' : ''}</small>` : `Q${i + 1} <small>📷</small>`;
-    b.onclick = () => { S.cur = i; refreshAll(true); };
+    b.innerHTML = q.has ? `<span class="ok"></span>Q${i + 1} <small>${q.nV}${q.nM ? ' · ' + q.nM + '✝' : ''}</small>` : `Q${i + 1} <small>${S.modo === 'camara' ? '—' : '📷'}</small>`;
+    b.onclick = () => { if (S.modo === 'camara' && !q.has) return toast('Fotografe a câmara primeiro'); S.cur = i; refreshAll(true); };
     t.appendChild(b);
   });
-  const on = t.children[S.cur]; if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const on = t.querySelector('.tab.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+function renderModo() {
+  document.querySelectorAll('#modo button').forEach(b => b.classList.toggle('on', b.dataset.m === S.modo));
+  const dig = S.modo === 'digitar';
+  $('viewer').hidden = $('acts').hidden = $('tabs').hidden = dig;
+  $('digCard').hidden = !dig;
+  if (!dig) sizeCanvas();
+  if (dig) { $('qcard').hidden = $('ajCard').hidden = $('mcard').hidden = true; renderDig(); }
+}
+function renderDig() {
+  const el = $('digList'); if (el.children.length === S.quads.length && !renderDig.force) return;
+  renderDig.force = false; el.innerHTML = '';
+  S.quads.forEach((q, i) => {
+    const r = document.createElement('div'); r.className = 'digRow';
+    r.innerHTML = `<b>Q${i + 1}</b><label>vivas<input type="number" inputmode="numeric" min="0" /></label><label>mortas<input type="number" inputmode="numeric" min="0" /></label>`;
+    const [iv, im] = r.querySelectorAll('input');
+    iv.value = q.dig ? q.nV : ''; im.value = q.dig && q.nM ? q.nM : '';
+    const upd = () => { q.dig = iv.value !== ''; q.has = q.dig; q.nV = Math.max(0, parseInt(iv.value) || 0); q.nM = Math.max(0, parseInt(im.value) || 0); renderResults(); };
+    iv.oninput = im.oninput = upd;
+    iv.onkeydown = im.onkeydown = (e) => { if (e.key === 'Enter') { const all = [...el.querySelectorAll('input')]; const nx = all[all.indexOf(e.target) + 1]; if (nx) nx.focus(); else e.target.blur(); } };
+    el.appendChild(r);
+  });
 }
 function refreshPanel() {
-  const Q = S.quads[S.cur];
+  const Q = cur(), M = !!Q.isMaster;
   $('empty').style.display = Q.has ? 'none' : 'flex';
-  $('emptyT').textContent = 'Quadrante ' + (S.cur + 1);
+  $('emptyT').textContent = M ? 'Câmara inteira' : 'Quadrante ' + (S.cur + 1);
+  $('emptyP').textContent = M ? 'Tire UMA foto com a grade inteira aparecendo (aumento de 5×). Eu acho a grade, separo os 4 quadrantes dos cantos e conto cada um.' : 'Tire uma foto do quadrante pela ocular do microscópio. Eu acho as células sozinho e você corrige com um toque.';
+  $('exemplos').hidden = M;
   $('hud').hidden = $('zoomBtns').hidden = !Q.has;
-  $('qcard').hidden = $('ajCard').hidden = !Q.has;
+  $('qcard').hidden = $('ajCard').hidden = !Q.has || M;
+  $('mcard').hidden = !M || !Q.has;
   $('bUndo').disabled = !Q.has || !Q.edits.length;
-  $('bCam').innerHTML = Q.has ? '📷 Refazer foto' : '📷 Tirar foto';
+  $('bCam').innerHTML = M ? (Q.has ? '📷 Nova foto' : '📷 Fotografar câmara') : (Q.has ? '📷 Refazer foto' : '📷 Tirar foto');
+  if (S.modo === 'camara' && !M) $('bCam').innerHTML = '🔬 Ver câmara';
+  if (S.modo === 'digitar') { $('qcard').hidden = $('ajCard').hidden = $('mcard').hidden = true; }
   if (!Q.has) return;
+  if (M) { const R = results(); $('hV').textContent = R.V; $('hM').textContent = R.M; return; }
   $('hV').textContent = Q.nV; $('hM').textContent = Q.nM;
   document.querySelectorAll('#bordas button').forEach(b => b.classList.toggle('on', b.dataset.b === Q.bordas));
   const r = Q.rUser || Q.rAuto;
@@ -586,7 +660,7 @@ function results() {
 function renderResults() {
   const R = results();
   $('rConc').textContent = R.done.length ? sci(R.conc) : '—';
-  $('rConcL').textContent = R.done.length ? `células viáveis/mL${R.vol ? ' · ' + sci(R.total) + ' no total (' + fmtN(R.vol, 1) + ' mL)' : ''}` : `fotografe ${S.quads.length > 1 ? 'os quadrantes' : 'o quadrante'} para calcular`;
+  $('rConcL').textContent = R.done.length ? `células viáveis/mL${R.vol ? ' · ' + sci(R.total) + ' no total (' + fmtN(R.vol, 1) + ' mL)' : ''}` : S.modo === 'digitar' ? 'digite as contagens para calcular' : S.modo === 'camara' ? 'fotografe a câmara para calcular' : `fotografe ${S.quads.length > 1 ? 'os quadrantes' : 'o quadrante'} para calcular`;
   $('rViva').textContent = fmtN(R.V); $('rMorta').textContent = fmtN(R.M);
   $('rMedia').textContent = R.done.length ? fmtN(R.media, 1) : '—';
   $('rVia').textContent = R.V + R.M ? fmtN(R.via, 1) + '%' : '—';
@@ -594,7 +668,7 @@ function renderResults() {
   const tb = $('tab').querySelector('tbody'); tb.innerHTML = '';
   S.quads.forEach((q, i) => {
     const tr = document.createElement('tr');
-    tr.innerHTML = q.has ? `<td>Q${i + 1}</td><td>${q.nV}</td><td>${q.nM}</td><td><b>${q.nV + q.nM}</b></td>` : `<td>Q${i + 1}</td><td colspan="3" style="color:var(--mut)">sem foto</td>`;
+    tr.innerHTML = q.has ? `<td>Q${i + 1}</td><td>${q.nV}</td><td>${q.nM}</td><td><b>${q.nV + q.nM}</b></td>` : `<td>Q${i + 1}</td><td colspan="3" style="color:var(--mut)">${S.modo === 'digitar' ? 'não digitado' : 'sem foto'}</td>`;
     tb.appendChild(tr);
   });
   $('form').innerHTML = R.done.length
@@ -604,7 +678,7 @@ function renderResults() {
 function resultText() {
   const R = results(), dt = new Date();
   const L = [`🔬 Contagem de células (Neubauer) · ${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`];
-  S.quads.forEach((q, i) => L.push(q.has ? `Q${i + 1}: ${q.nV} vivas, ${q.nM} mortas` : `Q${i + 1}: sem foto`));
+  S.quads.forEach((q, i) => L.push(q.has ? `Q${i + 1}: ${q.nV} vivas, ${q.nM} mortas` : `Q${i + 1}: —`));
   L.push(`Total: ${R.V} vivas, ${R.M} mortas`);
   L.push(`Média de vivas/quadrante: ${fmtN(R.media, 2)}`);
   L.push(`Diluição: ${fmtN(R.dil, 1)}×`);
@@ -613,11 +687,11 @@ function resultText() {
   if (R.V + R.M) L.push(`Viabilidade: ${fmtN(R.via, 1)}%`);
   return L.join('\n');
 }
-function refreshAll(fit) { ensureQuads(); renderTabs(); refreshPanel(); renderResults(); if (fit) fitView(); draw(); }
+function refreshAll(fit) { ensureQuads(); renderModo(); renderTabs(); refreshPanel(); renderResults(); if (fit) fitView(); draw(); }
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1800); }
 
 /* ===================== Carregar imagem ===================== */
-async function fileToCanvas(src) {
+async function fileToCanvas(src, MAXSIDE = 1100) {
   let bmp;
   if (src instanceof HTMLCanvasElement) bmp = src;
   else if (typeof src === 'string') { bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
@@ -654,12 +728,16 @@ async function loadInto(i, src, quad, saved) {
   busy.classList.remove('on');
 }
 // tenta achar o quadrado grande procurando as linhas da grade mais fortes (projeções)
-function autoQuad(Q) {
-  const { W: w, H: h, rgb } = Q;
+function autoQuad(Q) { const q = findGrid(Q.rgb, Q.W, Q.H); if (q) Q.quad = q; }
+function findGrid(rgb, w, h) {
   const g = new Float32Array(w * h);
   for (let i = 0, j = 0; i < w * h; i++, j += 4) g[i] = 0.299 * rgb[j] + 0.587 * rgb[j + 1] + 0.114 * rgb[j + 2];
   const bg = gauss(g, w, h, Math.max(6, Math.min(w, h) / 40));
-  const d = new Float32Array(w * h); for (let i = 0; i < w * h; i++) d[i] = Math.abs(g[i] - bg[i]);
+  // ignora a borda do círculo da ocular (região escura em volta)
+  const big = gauss(g, w, h, Math.max(8, Math.min(w, h) / 25)), st = robust(big, 7);
+  const ok = new Float32Array(w * h); for (let i = 0; i < w * h; i++) ok[i] = big[i] > st.p(0.75) * 0.55 ? 1 : 0;
+  const okE = gauss(ok, w, h, Math.min(w, h) / 30);
+  const d = new Float32Array(w * h); for (let i = 0; i < w * h; i++) d[i] = okE[i] > 0.97 ? Math.abs(g[i] - bg[i]) : 0;
   const k = Math.round(Math.min(w, h) / 8);
   const oh = openLine(d, w, h, k, true), ov = openLine(d, w, h, k, false);
   const rowP = new Float32Array(h), colP = new Float32Array(w);
@@ -669,16 +747,54 @@ function autoQuad(Q) {
     for (let i = 2; i < n - 2; i++) if (sm[i] >= sm[i - 1] && sm[i] >= sm[i + 1]) pk.push([sm[i], i]);
     pk.sort((a, b) => b[0] - a[0]);
     const med = [...sm].sort((a, b) => a - b)[n >> 1] + 1e-6;
-    return pk.filter(p => p[0] > med * 2.5).map(p => p[1]);
+    const top = pk.length ? pk[Math.min(pk.length - 1, 2)][0] : 0; // ignora picos fracos (ruído, bordas)
+    return pk.filter(p => p[0] > med * 2.5 && p[0] > top * 0.22).map(p => p[1]);
   };
   const ys = pick(rowP, h), xs = pick(colP, w);
   // agrupa linhas próximas (linha tripla) e pega o par mais externo que forma um quadrado razoável
   const groups = (arr, gap) => { const s = [...arr].sort((a, b) => a - b), G = []; for (const v of s) { const L = G[G.length - 1]; if (L && v - L[L.length - 1] < gap) L.push(v); else G.push([v]); } return G.map(L => L.reduce((a, b) => a + b, 0) / L.length); };
   const gy = groups(ys, h * 0.04), gx = groups(xs, w * 0.04);
-  if (gy.length >= 2 && gx.length >= 2) {
-    const y0 = gy[0], y1 = gy[gy.length - 1], x0 = gx[0], x1 = gx[gx.length - 1];
-    if (y1 - y0 > h * 0.35 && x1 - x0 > w * 0.35) Q.quad = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  if (location.search.includes('debug')) console.log('grid', w, h, JSON.stringify(gy.map(Math.round)), JSON.stringify(gx.map(Math.round)), ys.length, xs.length);
+  if (ys.length >= 2 && xs.length >= 2) {
+    const y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
+    if (y1 - y0 > h * 0.2 && x1 - x0 > w * 0.2) return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
   }
+  return null;
+}
+
+/* ===================== Câmara inteira: 1 foto → 4 quadrantes ===================== */
+async function loadMaster(src, gridQuad) {
+  const busy = $('busy'); busy.classList.add('on'); await new Promise(r => setTimeout(r, 30));
+  try {
+    const c = await fileToCanvas(src, 3200), M = S.master;
+    Object.assign(M, { has: true, img: c, W: c.width, H: c.height, cells: [], edits: [] });
+    if (gridQuad) M.quad = gridQuad;
+    else { // procura a grade numa cópia pequena (rápido) e leva para a resolução cheia
+      const s = Math.min(1, 1000 / Math.max(c.width, c.height)), sm = document.createElement('canvas');
+      sm.width = Math.round(c.width * s); sm.height = Math.round(c.height * s); sm.getContext('2d').drawImage(c, 0, 0, sm.width, sm.height);
+      const q = findGrid(sm.getContext('2d').getImageData(0, 0, sm.width, sm.height).data, sm.width, sm.height);
+      const side = Math.min(c.width, c.height) * 0.5, cx = c.width / 2, cy = c.height / 2;
+      M.quad = q ? q.map(([x, y]) => [x / s, y / s]) : [[cx - side / 2, cy - side / 2], [cx + side / 2, cy - side / 2], [cx + side / 2, cy + side / 2], [cx - side / 2, cy + side / 2]];
+      M.achou = !!q;
+    }
+  } catch (e) { console.error(e); toast('Não consegui abrir essa imagem 😕'); }
+  busy.classList.remove('on');
+}
+function recorte(k) { // recorta o quadrante k da foto inteira, com folga, em boa resolução
+  const M = S.master, qq = quadDoCanto(M.quad, k);
+  const xs = qq.map(p => p[0]), ys = qq.map(p => p[1]);
+  const side = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)), mg = side * 0.14;
+  const rx = Math.max(0, Math.floor(Math.min(...xs) - mg)), ry = Math.max(0, Math.floor(Math.min(...ys) - mg));
+  const rw = Math.min(M.W, Math.ceil(Math.max(...xs) + mg)) - rx, rh = Math.min(M.H, Math.ceil(Math.max(...ys) + mg)) - ry;
+  const sc = clampi(820 / side, 0.25, 3), c = document.createElement('canvas');
+  c.width = Math.max(8, Math.round(rw * sc)); c.height = Math.max(8, Math.round(rh * sc));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(M.img, rx, ry, rw, rh, 0, 0, c.width, c.height);
+  return { canvas: c, quad: qq.map(([px, py]) => [(px - rx) * sc, (py - ry) * sc]) };
+}
+async function contarCamara() {
+  if (!S.master.has) return;
+  for (let k = 0; k < 4; k++) { const r = recorte(k); await loadInto(k, r.canvas, r.quad); }
+  S.master.sujo = false; refreshAll(false);
 }
 
 /* ===================== Exemplo sintético ===================== */
@@ -728,12 +844,12 @@ function makeDemo() {
 /* ===================== Visualizador (zoom, arrastar, tocar) ===================== */
 const cv = $('cv'), ctx = cv.getContext('2d'), V = { s: 1, tx: 0, ty: 0 };
 function sizeCanvas() { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2.5); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); V.dpr = d; V.cw = r.width; V.ch = r.height; }
-function fitView() { const Q = S.quads[S.cur]; if (!Q || !Q.has) return; const s = Math.min(V.cw / Q.W, V.ch / Q.H) * 0.97; V.s = s; V.tx = (V.cw - Q.W * s) / 2; V.ty = (V.ch - Q.H * s) / 2; }
+function fitView() { const Q = cur(); if (!Q || !Q.has) return; const s = Math.min(V.cw / Q.W, V.ch / Q.H) * 0.97; V.s = s; V.tx = (V.cw - Q.W * s) / 2; V.ty = (V.ch - Q.H * s) / 2; }
 const toImg = (x, y) => [(x - V.tx) / V.s, (y - V.ty) / V.s];
 let raf = 0;
 function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
 function paint() {
-  const Q = S.quads[S.cur];
+  const Q = cur();
   ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
   ctx.fillStyle = '#0e1a24'; ctx.fillRect(0, 0, V.cw, V.ch);
   if (!Q || !Q.has) return;
@@ -743,6 +859,7 @@ function paint() {
   ctx.save(); ctx.beginPath(); ctx.rect(V.tx, V.ty, Q.W * V.s, Q.H * V.s);
   ctx.moveTo(P[0][0], P[0][1]); for (let i = 3; i >= 1; i--) ctx.lineTo(P[i][0], P[i][1]); ctx.closePath();
   ctx.fillStyle = 'rgba(8,16,24,.48)'; ctx.fill(); ctx.restore();
+  if (Q.isMaster) return paintMaster(Q, P);
   const allow = EDGES[Q.bordas];
   for (let e = 0; e < 4; e++) {
     const A = P[e], B = P[(e + 1) % 4], ok = allow.includes(e);
@@ -764,8 +881,33 @@ function paint() {
     ctx.lineWidth = 3; ctx.strokeStyle = '#1f8a70'; ctx.stroke();
   }
 }
+function paintMaster(M, P) {
+  const scr = ([x, y]) => [V.tx + x * V.s, V.ty + y * V.s];
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  for (const t of [1 / 3, 2 / 3]) { // divisões dos 3×3 quadrados grandes
+    let a = scr(bil(M.quad, t, 0)), b = scr(bil(M.quad, t, 1)); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+    a = scr(bil(M.quad, 0, t)); b = scr(bil(M.quad, 1, t)); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+  }
+  for (let k = 0; k < 4; k++) {
+    const qq = quadDoCanto(M.quad, k).map(scr), Q = S.quads[k];
+    ctx.beginPath(); ctx.moveTo(...qq[0]); for (let i = 1; i < 4; i++) ctx.lineTo(...qq[i]); ctx.closePath();
+    ctx.fillStyle = M.sujo || !Q?.has ? 'rgba(255,200,60,.16)' : 'rgba(34,199,122,.18)'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = M.sujo || !Q?.has ? '#ffc83c' : '#22c77a'; ctx.stroke();
+    const cx = qq.reduce((a, p) => a + p[0], 0) / 4, cy = qq.reduce((a, p) => a + p[1], 0) / 4;
+    const txt = `Q${k + 1}` + (Q?.has && !M.sujo ? ` · ${Q.nV}` : '');
+    ctx.font = '700 14px system-ui,sans-serif'; const w = ctx.measureText(txt).width + 16;
+    ctx.fillStyle = 'rgba(10,20,28,.8)'; ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - 13, w, 26, 13); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, cx, cy + 1);
+  }
+  ctx.lineWidth = 3; ctx.strokeStyle = '#fff';
+  ctx.beginPath(); ctx.moveTo(...P[0]); for (let i = 1; i < 4; i++) ctx.lineTo(...P[i]); ctx.closePath(); ctx.stroke();
+  for (const [x, y] of P) {
+    ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#1f8a70'; ctx.stroke();
+  }
+}
 function zoomAt(f, cx, cy) {
-  const Q = S.quads[S.cur]; if (!Q.has) return;
+  const Q = cur(); if (!Q.has) return;
   const fit = Math.min(V.cw / Q.W, V.ch / Q.H) * 0.97;
   const ns = clampi(V.s * f, fit * 0.7, fit * 14); f = ns / V.s;
   V.tx = cx - (cx - V.tx) * f; V.ty = cy - (cy - V.ty) * f; V.s = ns; draw();
@@ -773,7 +915,7 @@ function zoomAt(f, cx, cy) {
 const ptrs = new Map(); let G = null;
 function local(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 cv.addEventListener('pointerdown', (e) => {
-  const Q = S.quads[S.cur]; if (!Q.has) return;
+  const Q = cur(); if (!Q.has) return;
   cv.setPointerCapture(e.pointerId); const p = local(e); ptrs.set(e.pointerId, p);
   if (ptrs.size === 1) {
     let h = -1; Q.quad.forEach(([x, y], i) => { if (Math.hypot(V.tx + x * V.s - p[0], V.ty + y * V.s - p[1]) < 24) h = i; });
@@ -785,9 +927,10 @@ cv.addEventListener('pointerdown', (e) => {
 });
 cv.addEventListener('pointermove', (e) => {
   if (!ptrs.has(e.pointerId) || !G) return;
-  const p = local(e); ptrs.set(e.pointerId, p); const Q = S.quads[S.cur];
+  const p = local(e); ptrs.set(e.pointerId, p); const Q = cur();
   if (G.mode === 'handle') {
     const [ix, iy] = toImg(p[0], p[1]); Q.quad[G.h] = [clampi(ix, 0, Q.W), clampi(iy, 0, Q.H)];
+    if (Q.isMaster) { Q.sujo = true; draw(); return; }
     classify(Q); refreshPanel(); draw(); return;
   }
   if (G.mode === 'maybe' && Math.hypot(p[0] - G.x0, p[1] - G.y0) > 8) G.mode = 'pan';
@@ -800,16 +943,20 @@ cv.addEventListener('pointermove', (e) => {
 });
 function endPtr(e) {
   if (!ptrs.has(e.pointerId)) return;
-  const Q = S.quads[S.cur];
+  const Q = cur();
   if (G && G.mode === 'maybe') tap(...local(e));
-  if (G && G.mode === 'handle') { renderTabs(); renderResults(); }
+  if (G && G.mode === 'handle') { if (Q.isMaster) { refreshPanel(); } renderTabs(); renderResults(); }
   ptrs.delete(e.pointerId);
   if (ptrs.size === 1) { const p = [...ptrs.values()][0]; G = { mode: 'pan', lx: p[0], ly: p[1] }; } else if (!ptrs.size) G = null;
 }
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) G = null; });
 cv.addEventListener('wheel', (e) => { e.preventDefault(); const p = local(e); zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, p[0], p[1]); }, { passive: false });
 function tap(sx, sy) {
-  const Q = S.quads[S.cur]; const [x, y] = toImg(sx, sy);
+  const Q = cur(); const [x, y] = toImg(sx, sy);
+  if (Q.isMaster) { // toque num quadrante abre ele
+    for (let k = 0; k < 4; k++) { const qq = quadDoCanto(Q.quad, k); const ins = qq.every((A, e) => { const B = qq[(e + 1) % 4]; return (B[0] - A[0]) * (y - A[1]) - (B[1] - A[1]) * (x - A[0]) >= 0; }); if (ins && S.quads[k].has && !Q.sujo) { S.cur = k; refreshAll(true); return; } }
+    return;
+  }
   if (x < 0 || y < 0 || x > Q.W || y > Q.H) return;
   let best = null, bd = Infinity;
   for (const c of Q.cells) { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = c; } }
@@ -822,10 +969,17 @@ function tap(sx, sy) {
 }
 
 /* ===================== Eventos ===================== */
-$('bCam').onclick = () => $('fCam').click();
-$('bGal').onclick = () => $('fGal').click();
+$('bCam').onclick = () => { if (S.modo === 'camara' && S.cur !== -1) { S.cur = -1; refreshAll(true); return; } $('fCam').click(); };
+$('bGal').onclick = () => { if (S.modo === 'camara') S.cur = -1; $('fGal').click(); };
 async function onFiles(files) {
   files = [...files]; if (!files.length) return;
+  if (S.modo === 'camara') {
+    await loadMaster(files[0]); S.cur = -1; refreshAll(true);
+    await contarCamara();
+    toast(S.master.achou ? 'Grade encontrada e 4 quadrantes contados ✔' : 'Não achei a grade sozinho: arraste as bolinhas brancas até os cantos dela');
+    if (!S.master.achou) S.master.sujo = true;
+    refreshAll(false); return;
+  }
   for (let k = 0; k < files.length; k++) {
     let i = S.cur + k; if (i >= S.quads.length) break;
     await loadInto(i, files[k]);
@@ -835,31 +989,42 @@ async function onFiles(files) {
 }
 $('fCam').onchange = (e) => { onFiles(e.target.files); e.target.value = ''; };
 $('fGal').onchange = (e) => { onFiles(e.target.files); e.target.value = ''; };
-$('demo').onclick = async () => { const d = makeDemo(); S.quads[S.cur].deadAuto = true; await loadInto(S.cur, d.canvas, d.quad); refreshAll(true); toast('Exemplo carregado: toque nas células para corrigir'); };
+$('demo').onclick = async () => { const d = makeDemo(); cur().deadAuto = true; await loadInto(S.cur, d.canvas, d.quad); refreshAll(true); toast('Exemplo carregado: toque nas células para corrigir'); };
 document.querySelectorAll('.ex').forEach(b => b.onclick = async () => { await loadInto(S.cur, b.dataset.ex); refreshAll(true); toast('Pré-contagem pronta: toque para corrigir'); });
-$('bUndo').onclick = () => { const Q = S.quads[S.cur]; if (!Q.edits.length) return; Q.edits.pop(); applyEdits(Q); refreshAll(false); };
-document.querySelectorAll('#bordas button').forEach(b => b.onclick = () => { const Q = S.quads[S.cur]; Q.bordas = b.dataset.b; classify(Q); refreshAll(false); });
+$('bUndo').onclick = () => { const Q = cur(); if (!Q.edits.length) return; Q.edits.pop(); applyEdits(Q); refreshAll(false); };
+document.querySelectorAll('#bordas button').forEach(b => b.onclick = () => { const Q = cur(); Q.bordas = b.dataset.b; classify(Q); refreshAll(false); });
 $('zin').onclick = () => zoomAt(1.4, V.cw / 2, V.ch / 2);
 $('zout').onclick = () => zoomAt(1 / 1.4, V.cw / 2, V.ch / 2);
 $('zfit').onclick = () => { fitView(); draw(); };
-let deb = 0; const redetect = () => { clearTimeout(deb); deb = setTimeout(() => { const Q = S.quads[S.cur]; if (!Q.has) return; detect(Q); refreshAll(false); savePrefs(); }, 120); };
-$('rSl').oninput = (e) => { const Q = S.quads[S.cur]; Q.rUser = +e.target.value; $('rLab').textContent = (2 * Q.rUser).toFixed(0) + ' px'; redetect(); };
-$('rAuto').onclick = (e) => { e.preventDefault(); const Q = S.quads[S.cur]; Q.rUser = null; redetect(); };
-$('sSl').oninput = (e) => { const Q = S.quads[S.cur]; Q.sens = +e.target.value; $('sLab').textContent = Q.sens; redetect(); };
-$('dChk').onchange = (e) => { const Q = S.quads[S.cur]; Q.deadAuto = e.target.checked; redetect(); };
-$('dSl').oninput = (e) => { const Q = S.quads[S.cur]; Q.deadThr = +e.target.value; $('dLab').textContent = Q.deadThr; redetect(); };
-$('nq').onchange = () => { savePrefs(); refreshAll(true); };
+$('bRecontar').onclick = async () => { await contarCamara(); toast('4 quadrantes recontados ✔'); };
+document.querySelectorAll('#modo button').forEach(b => b.onclick = () => {
+  const m = b.dataset.m; if (m === S.modo) return;
+  const tem = S.quads.some(q => q.has) || S.master.has;
+  if (tem && !confirm('Trocar o modo apaga a contagem atual (não salva). Continuar?')) return;
+  S.modo = m; S.quads = []; S.master = { has: false, isMaster: true, cells: [], edits: [] }; S.cur = m === 'camara' ? -1 : 0;
+  if (m !== 'camara' && S.pref.nq) $('nq').value = S.pref.nq;
+  renderDig.force = true; if (window.aoNovaContagem) aoNovaContagem(); savePrefs(); refreshAll(true);
+});
+let deb = 0; const redetect = () => { clearTimeout(deb); deb = setTimeout(() => { const Q = cur(); if (!Q.has || Q.isMaster) return; detect(Q); refreshAll(false); savePrefs(); }, 120); };
+$('rSl').oninput = (e) => { const Q = cur(); Q.rUser = +e.target.value; $('rLab').textContent = (2 * Q.rUser).toFixed(0) + ' px'; redetect(); };
+$('rAuto').onclick = (e) => { e.preventDefault(); const Q = cur(); Q.rUser = null; redetect(); };
+$('sSl').oninput = (e) => { const Q = cur(); Q.sens = +e.target.value; $('sLab').textContent = Q.sens; redetect(); };
+$('dChk').onchange = (e) => { const Q = cur(); Q.deadAuto = e.target.checked; redetect(); };
+$('dSl').oninput = (e) => { const Q = cur(); Q.deadThr = +e.target.value; $('dLab').textContent = Q.deadThr; redetect(); };
+$('nq').onchange = () => { renderDig.force = true; savePrefs(); refreshAll(true); };
 $('dil').oninput = $('vol').oninput = () => { savePrefs(); renderResults(); };
 $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(resultText()); toast('Resultado copiado ✔'); } catch { toast('Não deu para copiar'); } };
 $('bShare').onclick = async () => { const t = resultText(); if (navigator.share) { try { await navigator.share({ title: 'Contagem de células', text: t }); } catch {} } else { try { await navigator.clipboard.writeText(t); toast('Copiado (compartilhar não disponível aqui)'); } catch {} } };
-$('bNew').onclick = () => { if (S.quads.some(q => q.has) && !confirm('Apagar as fotos e começar uma contagem nova?')) return; S.quads = []; S.cur = 0; if (window.aoNovaContagem) aoNovaContagem(); refreshAll(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+$('bNew').onclick = () => { if ((S.quads.some(q => q.has) || S.master.has) && !confirm('Apagar e começar uma contagem nova?')) return; S.quads = []; S.master = { has: false, isMaster: true, cells: [], edits: [] }; S.cur = S.modo === 'camara' ? -1 : 0; renderDig.force = true; if (window.aoNovaContagem) aoNovaContagem(); refreshAll(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 addEventListener('resize', () => { sizeCanvas(); fitView(); draw(); });
 
 /* ===================== Início ===================== */
-loadPrefs(); sizeCanvas(); refreshAll(true);
+loadPrefs(); if (S.modo === 'camara') S.cur = -1; sizeCanvas(); refreshAll(true);
 (async () => { // modo de teste: ?teste=a.jpg,b.jpg  ou ?exemplo=1
   const u = new URLSearchParams(location.search);
   if (u.get('exemplo')) $('demo').click();
+  if (u.get('camara')) { S.modo = 'camara'; S.cur = -1; refreshAll(true); const t0 = performance.now(); await loadMaster(u.get('camara')); await contarCamara(); refreshAll(true); console.log('camara: achou=' + S.master.achou + ' quad=' + JSON.stringify(S.master.quad.map(p => p.map(Math.round))) + ' ' + Math.round(performance.now() - t0) + 'ms ' + S.quads.map(q => q.nV).join(',')); if (u.get('q')) { S.cur = +u.get('q'); refreshAll(true); } }
+  if (u.get('modo')) $('modo').querySelector(`[data-m="${u.get('modo')}"]`).click();
   const t = u.get('teste');
   if (t) { const L = t.split(','); $('nq').value = Math.max(L.length, 1); ensureQuads(); for (let i = 0; i < L.length; i++) await loadInto(i, L[i]); S.cur = +(u.get('q') || 0); if (u.get('zoom')) { refreshAll(true); zoomAt(+u.get('zoom'), V.cw / 2, V.ch / 2); }
     refreshAll(!u.get('zoom')); console.log('teste: ' + S.quads.map((q, i) => `Q${i + 1} r=${q.rAuto} vivas=${q.nV} mortas=${q.nM} detectadas=${q.cells && q.cells.length} ${q.ms}ms`).join(' | ')); }
@@ -962,12 +1127,15 @@ async function abrirContagem(c) {
   if (error) return toast('Erro ao abrir: ' + error.message);
   $('nq').value = c.n_quadrantes || Math.max(1, fotos.length); if (![...$('nq').options].some(o => o.value === $('nq').value)) { const o = new Option($('nq').value); $('nq').add(o); $('nq').value = o.value; }
   $('dil').value = c.diluicao ?? 2; $('vol').value = c.volume_ml ?? '';
-  S.quads = []; S.cur = 0; ensureQuads();
+  S.modo = c.modo || 'foto'; S.master = { has: false, isMaster: true, cells: [], edits: [] };
+  S.quads = []; S.cur = S.modo === 'camara' ? -1 : 0; renderDig.force = true; ensureQuads();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (S.modo === 'digitar') (c.quadrantes || []).forEach((v, i) => { const q = S.quads[i]; if (q && v) Object.assign(q, { has: true, dig: true, nV: v.v || 0, nM: v.m || 0 }); });
   for (const f of fotos) {
     const { data: blob, error: e2 } = await sb.storage.from('fotos').download(f.caminho);
-    if (e2) { toast('Não achei a foto do Q' + f.quadrante); continue; }
-    await loadInto(f.quadrante - 1, blob, f.quad, f);
+    if (e2) { toast('Não achei a foto ' + (f.quadrante ? 'do Q' + f.quadrante : 'da câmara')); continue; }
+    if (f.quadrante === 0) await loadMaster(blob, f.quad);
+    else await loadInto(f.quadrante - 1, blob, f.quad, f);
   }
   N.contagemId = c.id; N.titulo = c.titulo || ''; $('sTit').value = c.titulo || ''; $('sNotas').value = c.notas || '';
   pintarConta(); refreshAll(true); toast('Contagem aberta: pode corrigir e atualizar');
@@ -983,18 +1151,25 @@ async function apagar(c) {
 }
 const toBlob = (cv) => new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
 $('bSalvar').onclick = async () => {
-  const done = S.quads.map((q, i) => [q, i]).filter(([q]) => q.has);
-  if (!done.length) return toast('Tire pelo menos uma foto antes de salvar');
+  const done = S.quads.map((q, i) => [q, i]).filter(([q]) => q.has && q.img);
+  if (!S.quads.some(q => q.has)) return toast(S.modo === 'digitar' ? 'Digite pelo menos um quadrante antes de salvar' : 'Tire pelo menos uma foto antes de salvar');
   const b = $('bSalvar'); b.disabled = true; b.textContent = 'Salvando…';
   try {
     const R = results();
     const row = { titulo: $('sTit').value.trim() || null, notas: $('sNotas').value.trim() || null, diluicao: R.dil, volume_ml: R.vol || null, n_quadrantes: S.quads.length,
-      vivas: R.V, mortas: R.M, media_vivas: R.media, concentracao: R.conc, viabilidade: R.V + R.M ? R.via : null, atualizado_em: new Date().toISOString() };
+      vivas: R.V, mortas: R.M, media_vivas: R.media, concentracao: R.conc, viabilidade: R.V + R.M ? R.via : null, atualizado_em: new Date().toISOString(),
+      modo: S.modo, quadrantes: S.quads.map(q => q.has ? { v: q.nV, m: q.nM } : null) };
     let id = N.contagemId;
     if (id) { const { error } = await sb.from('contagens').update(row).eq('id', id); if (error) throw error; }
     else { const { data, error } = await sb.from('contagens').insert(row).select('id').single(); if (error) throw error; id = data.id; }
     const antigas = (await sb.from('fotos').select('caminho').eq('contagem_id', id)).data || [];
     const fotos = [];
+    if (S.modo === 'camara' && S.master.has) { // a foto inteira da câmara também vai (quadrante 0)
+      const M = S.master, caminho = `${user.id}/${id}/camara.jpg`;
+      const { error } = await sb.storage.from('fotos').upload(caminho, await new Promise(ok => M.img.toBlob(ok, 'image/jpeg', 0.88)), { contentType: 'image/jpeg', upsert: true });
+      if (error) throw error;
+      fotos.push({ contagem_id: id, quadrante: 0, caminho, largura: M.W, altura: M.H, quad: M.quad.map(([x, y]) => [Math.round(x), Math.round(y)]), vivas: R.V, mortas: R.M });
+    }
     for (const [Q, i] of done) {
       const caminho = `${user.id}/${id}/q${i + 1}.jpg`;
       const { error } = await sb.storage.from('fotos').upload(caminho, await toBlob(Q.img), { contentType: 'image/jpeg', upsert: true });
@@ -1008,8 +1183,8 @@ $('bSalvar').onclick = async () => {
     const novos = new Set(fotos.map(f => f.caminho)), sobra = antigas.map(a => a.caminho).filter(p => !novos.has(p));
     if (sobra.length) await sb.storage.from('fotos').remove(sobra);
     await sb.from('fotos').delete().eq('contagem_id', id);
-    const { error: ef } = await sb.from('fotos').insert(fotos); if (ef) throw ef;
-    const Q0 = S.quads[S.cur];
+    if (fotos.length) { const { error: ef } = await sb.from('fotos').insert(fotos); if (ef) throw ef; }
+    const Q0 = S.quads.find(q => q.img) || { sens: S.pref.sens, deadAuto: S.pref.deadAuto, deadThr: S.pref.deadThr };
     await sb.from('perfis').update({ prefs: { sens: Q0.sens, deadAuto: Q0.deadAuto, deadThr: Q0.deadThr, dil: R.dil } }).eq('id', user.id);
     N.contagemId = id; N.titulo = row.titulo || '';
     toast(antigas.length ? 'Contagem atualizada ✔' : 'Contagem salva no histórico ✔');

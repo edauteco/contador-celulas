@@ -87,3 +87,6 @@ create policy "fotos: trocar as proprias" on storage.objects for update to authe
 drop policy if exists "fotos: apagar as proprias" on storage.objects;
 create policy "fotos: apagar as proprias" on storage.objects for delete to authenticated
   using (bucket_id = 'fotos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- v2: modo (camara | foto | digitar) e números por quadrante
+alter table public.contagens add column if not exists modo text, add column if not exists quadrantes jsonb;
