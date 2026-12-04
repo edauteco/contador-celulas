@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0e1a24" />
+<title>Contador de Células · Neubauer</title>
+<style>
+  :root{
+    --bg:#eef2f5; --card:#ffffff; --ink:#13202b; --mut:#5d6b78; --line:#dde4ea;
+    --pri:#1f8a70; --pri2:#16705a; --viva:#22c77a; --morta:#ff4fa3; --borda:#ff5d73;
+    --dark:#0e1a24; --r:16px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{padding-bottom:env(safe-area-inset-bottom)}
+  .wrap{max-width:760px;margin:0 auto;padding:12px 12px 40px}
+  header{display:flex;align-items:center;gap:12px;padding:6px 4px 12px}
+  header svg{flex:none}
+  header h1{font-size:20px;margin:0;letter-spacing:-.2px}
+  header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+  .card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(16,32,48,.06),0 6px 20px rgba(16,32,48,.06);padding:14px;margin-bottom:12px}
+  .setup{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mut);font-weight:600}
+  input[type=number],select{font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fbfcfd;color:var(--ink);width:100%;min-width:0}
+  input:focus,select:focus{outline:none;border-color:var(--pri)}
+  .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);display:flex;gap:7px;align-items:center;cursor:pointer}
+  .tab small{font-weight:600;color:var(--mut);font-size:12px}
+  .tab.on{background:var(--dark);border-color:var(--dark);color:#fff}
+  .tab.on small{color:#9fdcc8}
+  .tab .ok{width:8px;height:8px;border-radius:50%;background:var(--viva)}
+  .viewer{position:relative;background:var(--dark);border-radius:var(--r);overflow:hidden;height:min(64vh,560px);touch-action:none;user-select:none}
+  .viewer canvas{display:block;width:100%;height:100%}
+  .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#cfe3ef;text-align:center;padding:20px}
+  .empty h2{margin:0;font-size:17px;color:#fff}
+  .empty p{margin:0;font-size:13px;max-width:300px;color:#9bb3c3;line-height:1.45}
+  .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+  .zoom button{width:38px;height:38px;border-radius:11px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer}
+  .hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+  .pill{background:rgba(10,20,28,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;border-radius:999px;padding:5px 10px;font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .busy{position:absolute;inset:0;background:rgba(14,26,36,.55);display:none;align-items:center;justify-content:center;color:#fff;font-weight:600;gap:10px}
+  .busy.on{display:flex}
+  .spin{width:22px;height:22px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .actions{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:10px 0}
+  .btn{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s,background .2s}
+  .btn:active{transform:scale(.97)}
+  .btn.pri{background:var(--pri);color:#fff}
+  .btn.sec{background:#e3ebf0;color:var(--ink)}
+  .btn.ghost{background:transparent;color:var(--pri);border:1.5px solid var(--line)}
+  .btn:disabled{opacity:.45}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{font:inherit;font-size:13px;font-weight:600;border:1.5px solid var(--line);background:#fbfcfd;border-radius:9px;padding:7px 10px;color:var(--ink);cursor:pointer}
+  .seg button.on{border-color:var(--pri);background:#e6f5f0;color:var(--pri2)}
+  h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:0 0 10px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .ring{width:13px;height:13px;border-radius:50%;border:2.5px solid}
+  details summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  details summary::-webkit-details-marker{display:none}
+  details summary:after{content:"▾";color:var(--mut)}
+  details[open] summary:after{content:"▴"}
+  .sl{margin-top:14px}
+  .sl .top{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
+  .sl .top b{color:var(--pri2)}
+  .sl .hint{font-size:12px;color:var(--mut);margin-top:4px}
+  input[type=range]{width:100%;accent-color:var(--pri);height:28px}
+  .chk{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
+  .chk input{width:20px;height:20px;accent-color:var(--pri)}
+  .big{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat{background:#f5f8fa;border-radius:12px;padding:12px}
+  .stat .v{font-size:26px;font-weight:800;letter-spacing:-.5px}
+  .stat .l{font-size:12px;color:var(--mut);font-weight:600;margin-top:2px}
+  .stat.hero{grid-column:1/-1;background:linear-gradient(135deg,#0e1a24,#17384a);color:#fff}
+  .stat.hero .l{color:#a9c9d8}
+  .stat.hero .v{font-size:30px}
+  .via{height:8px;background:#ffd6ea;border-radius:99px;overflow:hidden;margin-top:8px}
+  .via i{display:block;height:100%;background:var(--viva);border-radius:99px;transition:width .4s}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+  th,td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{font-size:12px;color:var(--mut);font-weight:700}
+  .formula{font-size:12.5px;color:var(--mut);margin-top:10px;line-height:1.5}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);background:var(--dark);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .tip{font-size:13px;color:var(--mut);line-height:1.5}
+  .tip b{color:var(--ink)}
+  @media (max-width:420px){ .setup{grid-template-columns:1fr 1fr} .setup label:last-child{grid-column:1/-1} .stat .v{font-size:22px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+      <rect width="44" height="44" rx="12" fill="#0e1a24"/>
+      <g stroke="#3b5566" stroke-width="1.2"><path d="M8 15h28M8 22h28M8 29h28M15 8v28M22 8v28M29 8v28"/></g>
+      <circle cx="18.5" cy="18.5" r="4" fill="none" stroke="#22c77a" stroke-width="2.2"/>
+      <circle cx="26" cy="26" r="4" fill="none" stroke="#22c77a" stroke-width="2.2"/>
+      <circle cx="27" cy="15" r="3.3" fill="rgba(255,79,163,.3)" stroke="#ff4fa3" stroke-width="2"/>
+    </svg>
+    <div><h1>Contador de Células</h1><p>Câmara de Neubauer · foto → contagem → células/mL</p></div>
+  </header>
+
+  <section class="card setup">
+    <label class="f">Quadrantes
+      <select id="nq"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>8</option><option>9</option></select>
+    </label>
+    <label class="f">Diluição (×)
+      <input id="dil" type="number" inputmode="decimal" min="1" step="0.5" value="2" />
+    </label>
+    <label class="f">Volume total (mL)
+      <input id="vol" type="number" inputmode="decimal" min="0" step="0.1" placeholder="opcional" />
+    </label>
+  </section>
+
+  <nav class="tabs" id="tabs"></nav>
+
+  <div class="viewer" id="viewer">
+    <canvas id="cv"></canvas>
+    <div class="empty" id="empty">
+      <svg width="74" height="74" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="35" fill="#16303f"/><g stroke="#2e5568" stroke-width="1.4"><path d="M12 27h50M12 37h50M12 47h50M27 12v50M37 12v50M47 12v50"/></g><circle cx="31" cy="31" r="5" fill="none" stroke="#22c77a" stroke-width="2.4"/><circle cx="44" cy="42" r="5" fill="none" stroke="#22c77a" stroke-width="2.4"/><circle cx="43" cy="28" r="4" fill="rgba(255,79,163,.3)" stroke="#ff4fa3" stroke-width="2.2"/></svg>
+      <h2 id="emptyT">Quadrante 1</h2>
+      <p>Tire uma foto do quadrante pela ocular do microscópio. Eu acho as células sozinho e você corrige com um toque.</p>
+      <div style="font-size:12px;color:#7f9aab;font-weight:700;letter-spacing:.5px;margin-top:4px">EXPERIMENTAR COM UM EXEMPLO</div>
+      <div class="row" style="justify-content:center">
+        <button class="btn ghost ex" data-ex="exemplos/hemacias.jpg" style="color:#9fdcc8;border-color:#2e5568;padding:9px 12px;font-size:13px">🩸 Hemácias (foto real)</button>
+        <button class="btn ghost ex" data-ex="exemplos/celulas-contraste-de-fase.jpg" style="color:#9fdcc8;border-color:#2e5568;padding:9px 12px;font-size:13px">🔬 Contraste de fase (foto real)</button>
+        <button class="btn ghost" id="demo" style="color:#9fdcc8;border-color:#2e5568;padding:9px 12px;font-size:13px">✨ Vivas e mortas (simulado)</button>
+      </div>
+    </div>
+    <div class="hud" id="hud" hidden>
+      <span class="pill"><span class="dot" style="background:var(--viva)"></span><span id="hV">0</span> vivas</span>
+      <span class="pill"><span class="dot" style="background:var(--morta)"></span><span id="hM">0</span> mortas</span>
+    </div>
+    <div class="zoom" id="zoomBtns" hidden>
+      <button id="zin" aria-label="Aproximar">+</button>
+      <button id="zout" aria-label="Afastar">−</button>
+      <button id="zfit" aria-label="Enquadrar" style="font-size:15px">⤢</button>
+    </div>
+    <div class="busy" id="busy"><div class="spin"></div>Procurando células…</div>
+  </div>
+
+  <div class="actions">
+    <button class="btn pri" id="bCam">📷 Tirar foto</button>
+    <button class="btn sec" id="bGal">🖼️ Galeria</button>
+    <button class="btn sec" id="bUndo" title="Desfazer" disabled>↶</button>
+  </div>
+  <input type="file" id="fCam" accept="image/*" capture="environment" hidden />
+  <input type="file" id="fGal" accept="image/*" multiple hidden />
+
+  <section class="card" id="qcard" hidden>
+    <h3>Bordas que contam neste quadrante</h3>
+    <div class="seg" id="bordas">
+      <button data-b="cd">Cima + Direita</button>
+      <button data-b="ce">Cima + Esquerda</button>
+      <button data-b="bd">Baixo + Direita</button>
+      <button data-b="be">Baixo + Esquerda</button>
+      <button data-b="todas">Todas</button>
+      <button data-b="nenhuma">Nenhuma</button>
+    </div>
+    <div class="legend">
+      <span><i class="ring" style="border-color:var(--viva)"></i>viva (conta)</span>
+      <span><i class="ring" style="border-color:var(--morta);background:rgba(255,79,163,.25)"></i>morta (conta)</span>
+      <span><i class="ring" style="border-color:#9aa7b2;border-style:dashed"></i>não entra</span>
+      <span><i style="width:16px;height:3px;background:var(--viva);display:inline-block;border-radius:2px"></i>borda conta</span>
+      <span><i style="width:16px;height:0;border-top:3px dashed var(--borda);display:inline-block"></i>não conta</span>
+    </div>
+    <p class="tip" style="margin:12px 0 0">
+      <b>Toque numa célula</b> para trocar: viva → morta → remover. <b>Toque no vazio</b> para adicionar uma que eu não vi.
+      <b>Arraste as bolinhas brancas</b> para encaixar o quadrado nas linhas da câmara. Pinça ou +/− para dar zoom.
+    </p>
+  </section>
+
+  <section class="card" id="ajCard" hidden>
+    <details id="aj">
+      <summary>Ajustes da detecção</summary>
+      <div class="sl">
+        <div class="top"><span>Tamanho da célula</span><b id="rLab">auto</b></div>
+        <input type="range" id="rSl" min="2" max="40" step="0.5" />
+        <div class="hint">Comece no automático. Se ele juntar duas células numa só, diminua; se achar pedaços, aumente. <a href="#" id="rAuto">voltar ao auto</a></div>
+      </div>
+      <div class="sl">
+        <div class="top"><span>Sensibilidade</span><b id="sLab">5</b></div>
+        <input type="range" id="sSl" min="1" max="10" step="0.5" value="5" />
+        <div class="hint">Mais alta acha células mais apagadas, mas também pega sujeira.</div>
+      </div>
+      <div class="sl">
+        <label class="chk"><input type="checkbox" id="dChk" /> Marcar mortas automaticamente (azul de tripan)</label>
+        <div class="top" style="margin-top:10px"><span>Rigor para "morta"</span><b id="dLab">2</b></div>
+        <input type="range" id="dSl" min="0.5" max="6" step="0.25" value="2" />
+        <div class="hint">Células mais escuras/azuladas por dentro que o fundo viram mortas. Valor maior = só as bem escuras.</div>
+      </div>
+    </details>
+  </section>
+
+  <section class="card" id="res">
+    <h3>Resultado</h3>
+    <div class="big">
+      <div class="stat hero"><div class="v" id="rConc">—</div><div class="l" id="rConcL">células viáveis/mL</div></div>
+      <div class="stat"><div class="v" id="rViva">0</div><div class="l">vivas (total)</div></div>
+      <div class="stat"><div class="v" id="rMorta">0</div><div class="l">mortas (total)</div></div>
+      <div class="stat"><div class="v" id="rMedia">—</div><div class="l">média de vivas/quadrante</div></div>
+      <div class="stat"><div class="v" id="rVia">—</div><div class="l">viabilidade</div><div class="via"><i id="rViaBar" style="width:0"></i></div></div>
+    </div>
+    <table id="tab"><thead><tr><th>Quadrante</th><th>Vivas</th><th>Mortas</th><th>Total</th></tr></thead><tbody></tbody></table>
+    <div class="formula" id="form"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn pri" id="bShare" style="flex:1">📤 Compartilhar</button>
+      <button class="btn sec" id="bCopy" style="flex:1">📋 Copiar</button>
+    </div>
+    <button class="btn ghost" id="bNew" style="width:100%;margin-top:8px">↺ Nova contagem</button>
+  </section>
+
+  <p class="tip" style="text-align:center;font-size:12px">As fotos são analisadas no próprio aparelho e não são enviadas para lugar nenhum.<br>
+  Fotos de exemplo (Wikimedia Commons): “Neubauer improved with cells”, Alcibiades, domínio público · “Manual RBCs counting zone of Neubauer Chamber”, Ajay Kumar Chaurasiya, CC BY-SA 4.0.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ===================== Processamento de imagem ===================== */
+const MAXSIDE = 1100;
+const clampi = (v, a, b) => v < a ? a : v > b ? b : v;
+
+function boxH(src, dst, w, h, r) {
+  const n = 2 * r + 1;
+  for (let y = 0; y < h; y++) {
+    const o = y * w; let s = 0;
+    for (let k = -r; k <= r; k++) s += src[o + clampi(k, 0, w - 1)];
+    for (let x = 0; x < w; x++) {
+      dst[o + x] = s / n;
+      const a = x + r + 1, b = x - r;
+      s += src[o + (a < w ? a : w - 1)] - src[o + (b > 0 ? b : 0)];
+    }
+  }
+}
+function boxV(src, dst, w, h, r) {
+  const n = 2 * r + 1;
+  for (let x = 0; x < w; x++) {
+    let s = 0;
+    for (let k = -r; k <= r; k++) s += src[clampi(k, 0, h - 1) * w + x];
+    for (let y = 0; y < h; y++) {
+      dst[y * w + x] = s / n;
+      const a = y + r + 1, b = y - r;
+      s += src[(a < h ? a : h - 1) * w + x] - src[(b > 0 ? b : 0) * w + x];
+    }
+  }
+}
+function gauss(src, w, h, sigma) {
+  const out = new Float32Array(src);
+  if (sigma < 0.4) return out;
+  const n = 3, wIdeal = Math.sqrt(12 * sigma * sigma / n + 1);
+  let wl = Math.floor(wIdeal); if (wl % 2 === 0) wl--;
+  const wu = wl + 2, m = Math.round((12 * sigma * sigma - n * wl * wl - 4 * n * wl - 3 * n) / (-4 * wl - 4));
+  const tmp = new Float32Array(src.length);
+  for (let i = 0; i < n; i++) {
+    const r = ((i < m ? wl : wu) - 1) / 2;
+    if (r < 1) continue;
+    boxH(out, tmp, w, h, r); boxV(tmp, out, w, h, r);
+  }
+  return out;
+}
+// mínimo/máximo deslizante 1D (para abertura morfológica com linha)
+function slide(src, w, h, k, horiz, isMin) {
+  const dst = new Float32Array(src.length);
+  const len = horiz ? w : h, lines = horiz ? h : w, step = horiz ? 1 : w, lstep = horiz ? w : 1;
+  const q = new Int32Array(len);
+  for (let l = 0; l < lines; l++) {
+    const base = l * lstep; let head = 0, tail = 0, j = 0;
+    for (let i = 0; i < len; i++) {
+      const lim = Math.min(len - 1, i + k);
+      while (j <= lim) {
+        const v = src[base + j * step];
+        while (tail > head && (isMin ? src[base + q[tail - 1] * step] >= v : src[base + q[tail - 1] * step] <= v)) tail--;
+        q[tail++] = j; j++;
+      }
+      while (q[head] < i - k) head++;
+      dst[base + i * step] = src[base + q[head] * step];
+    }
+  }
+  return dst;
+}
+function openLine(src, w, h, k, horiz) { return slide(slide(src, w, h, k, horiz, true), w, h, k, horiz, false); }
+
+function robust(arr, stride = 5) {
+  const s = []; for (let i = 0; i < arr.length; i += stride) s.push(arr[i]);
+  s.sort((a, b) => a - b);
+  const med = s[s.length >> 1];
+  const dev = s.map(v => Math.abs(v - med)).sort((a, b) => a - b);
+  return { med, mad: dev[dev.length >> 1] * 1.4826 + 1e-6, p: (f) => s[Math.floor(f * (s.length - 1))] };
+}
+// rotula componentes de pixels com mask[i]==val (8-conexo) e devolve estatísticas
+function components(mask, w, h, val, conn8 = true) {
+  const lab = new Int32Array(w * h).fill(-1), comps = [], st = new Int32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (mask[i] !== val || lab[i] >= 0) continue;
+    const id = comps.length; let sp = 0, area = 0, x0 = w, y0 = h, x1 = 0, y1 = 0, border = false;
+    st[sp++] = i; lab[i] = id;
+    while (sp) {
+      const p = st[--sp], x = p % w, y = (p / w) | 0; area++;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) border = true;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue; if (!conn8 && dx && dy) continue;
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const q = ny * w + nx; if (mask[q] === val && lab[q] < 0) { lab[q] = id; st[sp++] = q; }
+      }
+    }
+    comps.push({ area, x0, y0, x1, y1, border });
+  }
+  return { lab, comps };
+}
+function dilate3(m, w, h) { const o = new Uint8Array(m.length); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (let dy = -1; dy <= 1 && !v; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < w && ny < h && m[ny * w + nx]) { v = 1; break; } } o[y * w + x] = v; } return o; }
+function erode3(m, w, h) { const o = new Uint8Array(m.length); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 1; for (let dy = -1; dy <= 1 && v; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < w && ny < h && !m[ny * w + nx]) { v = 0; break; } } o[y * w + x] = v; } return o; }
+function distT(m, w, h) {
+  const INF = 1e9, d = new Float32Array(w * h), a = 1, b = Math.SQRT2;
+  for (let i = 0; i < w * h; i++) d[i] = m[i] ? INF : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (!d[i]) continue; let v = d[i];
+    if (x > 0) v = Math.min(v, d[i - 1] + a); else v = Math.min(v, a);
+    if (y > 0) { v = Math.min(v, d[i - w] + a); if (x > 0) v = Math.min(v, d[i - w - 1] + b); if (x < w - 1) v = Math.min(v, d[i - w + 1] + b); } else v = Math.min(v, a);
+    d[i] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const i = y * w + x; if (!d[i]) continue; let v = d[i];
+    if (x < w - 1) v = Math.min(v, d[i + 1] + a); else v = Math.min(v, a);
+    if (y < h - 1) { v = Math.min(v, d[i + w] + a); if (x < w - 1) v = Math.min(v, d[i + w + 1] + b); if (x > 0) v = Math.min(v, d[i + w - 1] + b); } else v = Math.min(v, a);
+    d[i] = v;
+  }
+  return d;
+}
+
+// mapa de "estrutura" (contraste local) sem as linhas da grade
+function structureMap(P, k) {
+  const { w, h, d } = P;
+  const lines = openLine(d, w, h, k, true), lv = openLine(d, w, h, k, false);
+  const out = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) { const l = lines[i] > lv[i] ? lines[i] : lv[i]; const v = d[i] - l; out[i] = (v > 0 ? v : 0) * P.valid[i]; }
+  return out;
+}
+function maskFrom(s, w, h, T) {
+  const st = robust(s, 3), thr = st.med + T * st.mad;
+  const m = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) m[i] = s[i] > thr ? 1 : 0;
+  return m;
+}
+// prepara a imagem: cinza, fundo, contraste e estimativa do tamanho da célula
+function prepare(Q) {
+  const { W: w, H: h, rgb } = Q;
+  const g = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < w * h; i++, j += 4) g[i] = 0.299 * rgb[j] + 0.587 * rgb[j + 1] + 0.114 * rgb[j + 2];
+  const bg = gauss(g, w, h, Math.max(8, Math.min(w, h) / 22));
+  const d = new Float32Array(w * h); for (let i = 0; i < w * h; i++) d[i] = Math.abs(g[i] - bg[i]);
+  const bs = robust(bg, 7), valid = new Uint8Array(w * h);
+  const minBg = bs.med * 0.4; // fora do círculo da ocular (muito escuro) não vale
+  for (let i = 0; i < w * h; i++) valid[i] = bg[i] > minBg ? 1 : 0;
+  const ve = erode3(erode3(valid, w, h), w, h);
+  const P = { w, h, g, bg, d, valid: ve, gs: robust(new Float32Array(g.map((v, i) => v - bg[i])), 5) };
+  // estimativa do raio pelas componentes "redondinhas"
+  const s0 = structureMap(P, Math.max(10, Math.round(Math.min(w, h) / 22)));
+  const m0 = maskFrom(s0, w, h, 4);
+  const { comps } = components(m0, w, h, 1);
+  const ds = [];
+  for (const c of comps) {
+    const cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1, dm = Math.max(cw, ch);
+    if (c.area < 6 || dm < 4 || dm > Math.min(w, h) / 6) continue;
+    const ar = cw / ch; if (ar < 0.6 || ar > 1.65) continue;
+    if (c.area / (cw * ch) < 0.25) continue;
+    ds.push([dm, c.area]);
+  }
+  // mediana ponderada pela área: sujeirinhas pequenas e numerosas pesam pouco
+  ds.sort((a, b) => a[0] - b[0]);
+  const tot = ds.reduce((s, v) => s + v[1], 0); let acc = 0, dmed = 0;
+  for (const [dm, a] of ds) { acc += a; if (acc >= tot * 0.4) { dmed = dm; break; } }
+  let r = ds.length >= 3 ? dmed / 2 : Math.min(w, h) / 70;
+  Q.rAuto = clampi(Math.round(r * 2) / 2, 2, 40);
+  Q.P = P; Q.cacheK = null;
+}
+function detect(Q) {
+  const P = Q.P, { w, h } = P, r = Q.rUser || Q.rAuto;
+  const k = Math.max(8, Math.round(3.2 * r));
+  if (Q.cacheK !== k) { Q.cacheS = structureMap(P, k); Q.cacheK = k; }
+  const T = 9.5 - 0.8 * Q.sens; // sensibilidade 1..10 -> limiar 8.7..1.5
+  let m = maskFrom(Q.cacheS, w, h, T);
+  m = erode3(dilate3(m, w, h), w, h); // fecha aneis com falhas
+  // preenche os buracos pequenos (o miolo das células)
+  const cap = Math.PI * (1.6 * r) * (1.6 * r);
+  const { lab, comps } = components(m, w, h, 0, false);
+  for (let i = 0; i < w * h; i++) { const id = lab[i]; if (id >= 0 && !comps[id].border && comps[id].area < cap) m[i] = 1; }
+  const dt = gauss(distT(m, w, h), w, h, 0.8);
+  const minD = Math.max(1.3, 0.36 * r), maxD = 2.6 * r;
+  const cand = [];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x, v = dt[i]; if (v < minD || v > maxD) continue;
+    if (v < dt[i - 1] || v < dt[i + 1] || v < dt[i - w] || v < dt[i + w] || v < dt[i - w - 1] || v < dt[i - w + 1] || v < dt[i + w - 1] || v < dt[i + w + 1]) continue;
+    cand.push([v, x, y]);
+  }
+  cand.sort((a, b) => b[0] - a[0]);
+  const cells = [], nms = 1.05 * r, cs = Math.max(4, Math.ceil(nms)), grid = new Map();
+  for (const [v, x, y] of cand) {
+    const gx = (x / cs) | 0, gy = (y / cs) | 0; let ok = true;
+    for (let a = -1; a <= 1 && ok; a++) for (let b = -1; b <= 1 && ok; b++) {
+      const L = grid.get((gx + a) + ',' + (gy + b)); if (!L) continue;
+      for (const c of L) if ((c.x - x) ** 2 + (c.y - y) ** 2 < nms * nms) { ok = false; break; }
+    }
+    if (!ok) continue;
+    const c = { x, y, r: clampi(v * 1.05, 0.7 * r, 1.5 * r), dead: false };
+    cells.push(c); const key = gx + ',' + gy; (grid.get(key) || grid.set(key, []).get(key)).push(c);
+  }
+  if (Q.deadAuto) for (const c of cells) c.dead = deadScore(Q, c) > Q.deadThr;
+  Q.autoCells = cells;
+  applyEdits(Q);
+}
+function deadScore(Q, c) {
+  const { W: w, H: h, rgb } = Q;
+  let ni = 0, gi = 0, bi = 0, na = 0, ga = 0, ga2 = 0, ba = 0;
+  const R = c.r, ri = 0.5 * R, a0 = 1.6 * R, a1 = 2.3 * R, rr = Math.ceil(a1);
+  for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
+    const x = Math.round(c.x + dx), y = Math.round(c.y + dy); if (x < 0 || y < 0 || x >= w || y >= h) continue;
+    const d = Math.hypot(dx, dy), j = (y * w + x) * 4;
+    const gv = 0.299 * rgb[j] + 0.587 * rgb[j + 1] + 0.114 * rgb[j + 2], bl = rgb[j + 2] - (rgb[j] + rgb[j + 1]) / 2;
+    if (d <= ri) { ni++; gi += gv; bi += bl; } else if (d >= a0 && d <= a1) { na++; ga += gv; ga2 += gv * gv; ba += bl; }
+  }
+  if (!ni || !na) return 0;
+  gi /= ni; bi /= ni; ga /= na; ba /= na;
+  const sd = Math.sqrt(Math.max(0, ga2 / na - ga * ga)) + 3;
+  return Math.max((ga - gi) / sd, (bi - ba) / (sd * 1.2));
+}
+function applyEdits(Q) {
+  const cells = Q.autoCells.map(c => ({ ...c }));
+  for (const e of Q.edits) {
+    if (e.t === 'add') { cells.push({ x: e.x, y: e.y, r: e.r, dead: false, manual: true }); continue; }
+    let best = -1, bd = Infinity;
+    cells.forEach((c, i) => { const d = (c.x - e.x) ** 2 + (c.y - e.y) ** 2; if (d < bd) { bd = d; best = i; } });
+    if (best < 0 || bd > (cells[best].r * 1.1) ** 2) continue;
+    if (e.t === 'dead') cells[best].dead = true;
+    else if (e.t === 'alive') cells[best].dead = false;
+    else if (e.t === 'del') cells.splice(best, 1);
+  }
+  Q.cells = cells; classify(Q);
+}
+// em qual situação cada célula fica em relação ao quadrado e à regra das bordas
+const EDGES = { cd: [0, 1], ce: [0, 3], bd: [2, 1], be: [2, 3], todas: [0, 1, 2, 3], nenhuma: [] };
+function classify(Q) {
+  const p = Q.quad, allow = EDGES[Q.bordas];
+  let v = 0, m = 0;
+  for (const c of Q.cells) {
+    let out = false; const touch = [];
+    for (let e = 0; e < 4; e++) {
+      const A = p[e], B = p[(e + 1) % 4], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
+      const s = ((B[0] - A[0]) * (c.y - A[1]) - (B[1] - A[1]) * (c.x - A[0])) / L;
+      if (s < -c.r) { out = true; break; }
+      if (s < c.r) touch.push(e);
+    }
+    c.count = !out && touch.every(e => allow.includes(e));
+    c.edge = !out && touch.length > 0;
+    if (c.count) { if (c.dead) m++; else v++; }
+  }
+  Q.nV = v; Q.nM = m;
+}
+
+/* ===================== Estado e interface ===================== */
+const $ = (id) => document.getElementById(id);
+const S = { cur: 0, quads: [] };
+const DEF = (i) => ({ has: false, edits: [], sens: 5, rUser: null, deadAuto: false, deadThr: 2, bordas: (i % 4) < 2 ? 'cd' : 'be', nV: 0, nM: 0 });
+function loadPrefs() {
+  try { const p = JSON.parse(localStorage.getItem('contador-celulas') || '{}'); if (p.nq) $('nq').value = p.nq; if (p.dil) $('dil').value = p.dil; if (p.vol) $('vol').value = p.vol; S.pref = p; } catch { S.pref = {}; }
+}
+function savePrefs() {
+  const Q = S.quads[S.cur] || {};
+  const p = { nq: $('nq').value, dil: $('dil').value, vol: $('vol').value, sens: Q.sens ?? S.pref.sens, deadAuto: Q.deadAuto ?? S.pref.deadAuto, deadThr: Q.deadThr ?? S.pref.deadThr };
+  S.pref = p; localStorage.setItem('contador-celulas', JSON.stringify(p));
+}
+function newQuad(i) { const q = DEF(i); if (S.pref.sens) q.sens = +S.pref.sens; if (S.pref.deadAuto) q.deadAuto = true; if (S.pref.deadThr) q.deadThr = +S.pref.deadThr; return q; }
+function ensureQuads() {
+  const n = +$('nq').value;
+  while (S.quads.length < n) S.quads.push(newQuad(S.quads.length));
+  S.quads.length = n; if (S.cur >= n) S.cur = n - 1;
+}
+function renderTabs() {
+  const t = $('tabs'); t.innerHTML = '';
+  S.quads.forEach((q, i) => {
+    const b = document.createElement('button'); b.className = 'tab' + (i === S.cur ? ' on' : '');
+    b.innerHTML = q.has ? `<span class="ok"></span>Q${i + 1} <small>${q.nV}${q.nM ? ' · ' + q.nM + '✝' : ''}</small>` : `Q${i + 1} <small>📷</small>`;
+    b.onclick = () => { S.cur = i; refreshAll(true); };
+    t.appendChild(b);
+  });
+  const on = t.children[S.cur]; if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+function refreshPanel() {
+  const Q = S.quads[S.cur];
+  $('empty').style.display = Q.has ? 'none' : 'flex';
+  $('emptyT').textContent = 'Quadrante ' + (S.cur + 1);
+  $('hud').hidden = $('zoomBtns').hidden = !Q.has;
+  $('qcard').hidden = $('ajCard').hidden = !Q.has;
+  $('bUndo').disabled = !Q.has || !Q.edits.length;
+  $('bCam').innerHTML = Q.has ? '📷 Refazer foto' : '📷 Tirar foto';
+  if (!Q.has) return;
+  $('hV').textContent = Q.nV; $('hM').textContent = Q.nM;
+  document.querySelectorAll('#bordas button').forEach(b => b.classList.toggle('on', b.dataset.b === Q.bordas));
+  const r = Q.rUser || Q.rAuto;
+  $('rSl').value = r; $('rLab').textContent = (Q.rUser ? '' : 'auto · ') + (2 * r).toFixed(0) + ' px';
+  $('sSl').value = Q.sens; $('sLab').textContent = Q.sens;
+  $('dChk').checked = Q.deadAuto; $('dSl').value = Q.deadThr; $('dLab').textContent = Q.deadThr; $('dSl').disabled = !Q.deadAuto;
+}
+const fmtN = (n, d = 0) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+function sci(n) {
+  if (!isFinite(n) || n <= 0) return '0';
+  const e = Math.floor(Math.log10(n)), m = n / 10 ** e;
+  if (e < 4) return fmtN(n);
+  return fmtN(m, 2) + ' × 10' + String(e).split('').map(c => SUP[c]).join('');
+}
+function results() {
+  const done = S.quads.filter(q => q.has);
+  const V = done.reduce((a, q) => a + q.nV, 0), M = done.reduce((a, q) => a + q.nM, 0);
+  const dil = Math.max(1, parseFloat(String($('dil').value).replace(',', '.')) || 1);
+  const vol = parseFloat(String($('vol').value).replace(',', '.')) || 0;
+  const media = done.length ? V / done.length : 0;
+  const conc = media * dil * 1e4, via = V + M ? V / (V + M) * 100 : 0;
+  return { done, V, M, dil, vol, media, conc, via, total: conc * vol, concT: (done.length ? (V + M) / done.length : 0) * dil * 1e4 };
+}
+function renderResults() {
+  const R = results();
+  $('rConc').textContent = R.done.length ? sci(R.conc) : '—';
+  $('rConcL').textContent = R.done.length ? `células viáveis/mL${R.vol ? ' · ' + sci(R.total) + ' no total (' + fmtN(R.vol, 1) + ' mL)' : ''}` : `fotografe ${S.quads.length > 1 ? 'os quadrantes' : 'o quadrante'} para calcular`;
+  $('rViva').textContent = fmtN(R.V); $('rMorta').textContent = fmtN(R.M);
+  $('rMedia').textContent = R.done.length ? fmtN(R.media, 1) : '—';
+  $('rVia').textContent = R.V + R.M ? fmtN(R.via, 1) + '%' : '—';
+  $('rViaBar').style.width = (R.V + R.M ? R.via : 0) + '%';
+  const tb = $('tab').querySelector('tbody'); tb.innerHTML = '';
+  S.quads.forEach((q, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = q.has ? `<td>Q${i + 1}</td><td>${q.nV}</td><td>${q.nM}</td><td><b>${q.nV + q.nM}</b></td>` : `<td>Q${i + 1}</td><td colspan="3" style="color:var(--mut)">sem foto</td>`;
+    tb.appendChild(tr);
+  });
+  $('form').innerHTML = R.done.length
+    ? `Concentração = média de vivas por quadrante (${fmtN(R.media, 2)}) × diluição (${fmtN(R.dil, 1)}) × 10⁴. Cada quadrante grande da Neubauer tem 1 mm² × 0,1 mm = 0,1 µL. ${R.done.length < S.quads.length ? `<br><b>Atenção:</b> média feita só com ${R.done.length} de ${S.quads.length} quadrantes.` : ''}`
+    : 'Concentração = média de vivas por quadrante × diluição × 10⁴ (quadrante grande da Neubauer = 0,1 µL).';
+}
+function resultText() {
+  const R = results(), dt = new Date();
+  const L = [`🔬 Contagem de células (Neubauer) · ${dt.toLocaleDateString('pt-BR')} ${dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`];
+  S.quads.forEach((q, i) => L.push(q.has ? `Q${i + 1}: ${q.nV} vivas, ${q.nM} mortas` : `Q${i + 1}: sem foto`));
+  L.push(`Total: ${R.V} vivas, ${R.M} mortas`);
+  L.push(`Média de vivas/quadrante: ${fmtN(R.media, 2)}`);
+  L.push(`Diluição: ${fmtN(R.dil, 1)}×`);
+  L.push(`Concentração: ${sci(R.conc)} células viáveis/mL`);
+  if (R.vol) L.push(`Total na amostra (${fmtN(R.vol, 1)} mL): ${sci(R.total)} células viáveis`);
+  if (R.V + R.M) L.push(`Viabilidade: ${fmtN(R.via, 1)}%`);
+  return L.join('\n');
+}
+function refreshAll(fit) { ensureQuads(); renderTabs(); refreshPanel(); renderResults(); if (fit) fitView(); draw(); }
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1800); }
+
+/* ===================== Carregar imagem ===================== */
+async function fileToCanvas(src) {
+  let bmp;
+  if (src instanceof HTMLCanvasElement) bmp = src;
+  else if (typeof src === 'string') { bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
+  else {
+    try { bmp = await createImageBitmap(src, { imageOrientation: 'from-image' }); }
+    catch { const u = URL.createObjectURL(src); bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; }); }
+  }
+  const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight, s = Math.min(1, MAXSIDE / Math.max(w0, h0));
+  const c = document.createElement('canvas'); c.width = Math.round(w0 * s); c.height = Math.round(h0 * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c;
+}
+async function loadInto(i, src, quad) {
+  const busy = $('busy'); busy.classList.add('on');
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const c = await fileToCanvas(src);
+    const Q = S.quads[i]; const keep = { bordas: Q.bordas, sens: Q.sens, deadAuto: Q.deadAuto, deadThr: Q.deadThr };
+    Object.assign(Q, newQuad(i), keep, { has: true, img: c, W: c.width, H: c.height, rgb: c.getContext('2d').getImageData(0, 0, c.width, c.height).data, edits: [], rUser: null });
+    const ix = c.width * 0.06, iy = c.height * 0.06;
+    Q.quad = quad || [[ix, iy], [c.width - ix, iy], [c.width - ix, c.height - iy], [ix, c.height - iy]];
+    if (!quad) autoQuad(Q);
+    const t0 = performance.now(); prepare(Q); detect(Q); Q.ms = Math.round(performance.now() - t0);
+  } catch (e) { console.error(e); toast('Não consegui abrir essa imagem 😕'); }
+  busy.classList.remove('on');
+}
+// tenta achar o quadrado grande procurando as linhas da grade mais fortes (projeções)
+function autoQuad(Q) {
+  const { W: w, H: h, rgb } = Q;
+  const g = new Float32Array(w * h);
+  for (let i = 0, j = 0; i < w * h; i++, j += 4) g[i] = 0.299 * rgb[j] + 0.587 * rgb[j + 1] + 0.114 * rgb[j + 2];
+  const bg = gauss(g, w, h, Math.max(6, Math.min(w, h) / 40));
+  const d = new Float32Array(w * h); for (let i = 0; i < w * h; i++) d[i] = Math.abs(g[i] - bg[i]);
+  const k = Math.round(Math.min(w, h) / 8);
+  const oh = openLine(d, w, h, k, true), ov = openLine(d, w, h, k, false);
+  const rowP = new Float32Array(h), colP = new Float32Array(w);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { rowP[y] += oh[y * w + x]; colP[x] += ov[y * w + x]; }
+  const pick = (P, n) => { // linhas mais fortes, uma por região
+    const sm = gauss(P, n, 1, 2), pk = [];
+    for (let i = 2; i < n - 2; i++) if (sm[i] >= sm[i - 1] && sm[i] >= sm[i + 1]) pk.push([sm[i], i]);
+    pk.sort((a, b) => b[0] - a[0]);
+    const med = [...sm].sort((a, b) => a - b)[n >> 1] + 1e-6;
+    return pk.filter(p => p[0] > med * 2.5).map(p => p[1]);
+  };
+  const ys = pick(rowP, h), xs = pick(colP, w);
+  // agrupa linhas próximas (linha tripla) e pega o par mais externo que forma um quadrado razoável
+  const groups = (arr, gap) => { const s = [...arr].sort((a, b) => a - b), G = []; for (const v of s) { const L = G[G.length - 1]; if (L && v - L[L.length - 1] < gap) L.push(v); else G.push([v]); } return G.map(L => L.reduce((a, b) => a + b, 0) / L.length); };
+  const gy = groups(ys, h * 0.04), gx = groups(xs, w * 0.04);
+  if (gy.length >= 2 && gx.length >= 2) {
+    const y0 = gy[0], y1 = gy[gy.length - 1], x0 = gx[0], x1 = gx[gx.length - 1];
+    if (y1 - y0 > h * 0.35 && x1 - x0 > w * 0.35) Q.quad = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  }
+}
+
+/* ===================== Exemplo sintético ===================== */
+function makeDemo() {
+  const w = 1000, h = 760, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  const rg = x.createRadialGradient(w / 2, h / 2, 80, w / 2, h / 2, 640);
+  rg.addColorStop(0, '#d9d2d8'); rg.addColorStop(1, '#a99fa8'); x.fillStyle = rg; x.fillRect(0, 0, w, h);
+  const X0 = 140, Y0 = 70, SZ = 620, n = 4, st = SZ / n;
+  x.strokeStyle = 'rgba(250,248,252,.85)';
+  for (let i = 0; i <= n; i++) {
+    const tri = i === 0 || i === n;
+    for (const off of tri ? [-7, 0, 7] : [0]) {
+      x.lineWidth = tri ? 2.2 : 3;
+      x.beginPath(); x.moveTo(X0 + i * st + off, 0); x.lineTo(X0 + i * st + off, h); x.stroke();
+      x.beginPath(); x.moveTo(0, Y0 + i * st + off); x.lineTo(w, Y0 + i * st + off); x.stroke();
+    }
+  }
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const placed = [];
+  for (let t = 0; placed.length < 95 && t < 3000; t++) {
+    const px = 40 + rnd() * (w - 80), py = 30 + rnd() * (h - 60), r = 9 + rnd() * 3.5;
+    if (placed.some(p => Math.hypot(p.x - px, p.y - py) < p.r + r + (rnd() < 0.15 ? -1 : 3))) continue;
+    placed.push({ x: px, y: py, r, dead: rnd() < 0.12 });
+  }
+  for (const p of placed) {
+    if (p.dead) {
+      const gr = x.createRadialGradient(p.x - 2, p.y - 2, 1, p.x, p.y, p.r);
+      gr.addColorStop(0, '#5a6fae'); gr.addColorStop(1, '#2c3a72');
+      x.fillStyle = gr; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill();
+      x.strokeStyle = '#1d2550'; x.lineWidth = 1.5; x.stroke();
+    } else {
+      const gr = x.createRadialGradient(p.x - 1.5, p.y - 1.5, 1, p.x, p.y, p.r);
+      gr.addColorStop(0, '#fbf8fb'); gr.addColorStop(0.65, '#e9e0e8'); gr.addColorStop(1, '#bfb2bd');
+      x.fillStyle = gr; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill();
+      x.strokeStyle = '#3b2a3a'; x.lineWidth = 2.4; x.stroke();
+    }
+  }
+  const id = x.getImageData(0, 0, w, h), D = id.data;
+  for (let i = 0; i < D.length; i += 4) { const z = (rnd() - 0.5) * 14; D[i] += z; D[i + 1] += z; D[i + 2] += z; }
+  x.putImageData(id, 0, 0);
+  const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; const x2 = c2.getContext('2d');
+  x2.filter = 'blur(0.7px)'; x2.drawImage(c, 0, 0);
+  return { canvas: c2, quad: [[X0, Y0], [X0 + SZ, Y0], [X0 + SZ, Y0 + SZ], [X0, Y0 + SZ]] };
+}
+
+/* ===================== Visualizador (zoom, arrastar, tocar) ===================== */
+const cv = $('cv'), ctx = cv.getContext('2d'), V = { s: 1, tx: 0, ty: 0 };
+function sizeCanvas() { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2.5); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); V.dpr = d; V.cw = r.width; V.ch = r.height; }
+function fitView() { const Q = S.quads[S.cur]; if (!Q || !Q.has) return; const s = Math.min(V.cw / Q.W, V.ch / Q.H) * 0.97; V.s = s; V.tx = (V.cw - Q.W * s) / 2; V.ty = (V.ch - Q.H * s) / 2; }
+const toImg = (x, y) => [(x - V.tx) / V.s, (y - V.ty) / V.s];
+let raf = 0;
+function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }
+function paint() {
+  const Q = S.quads[S.cur];
+  ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+  ctx.fillStyle = '#0e1a24'; ctx.fillRect(0, 0, V.cw, V.ch);
+  if (!Q || !Q.has) return;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(Q.img, V.tx, V.ty, Q.W * V.s, Q.H * V.s);
+  const P = Q.quad.map(([x, y]) => [V.tx + x * V.s, V.ty + y * V.s]);
+  ctx.save(); ctx.beginPath(); ctx.rect(V.tx, V.ty, Q.W * V.s, Q.H * V.s);
+  ctx.moveTo(P[0][0], P[0][1]); for (let i = 3; i >= 1; i--) ctx.lineTo(P[i][0], P[i][1]); ctx.closePath();
+  ctx.fillStyle = 'rgba(8,16,24,.48)'; ctx.fill(); ctx.restore();
+  const allow = EDGES[Q.bordas];
+  for (let e = 0; e < 4; e++) {
+    const A = P[e], B = P[(e + 1) % 4], ok = allow.includes(e);
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]);
+    ctx.lineWidth = 3; ctx.strokeStyle = ok ? '#22c77a' : '#ff5d73'; ctx.setLineDash(ok ? [] : [9, 7]); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for (const c of Q.cells) {
+    const x = V.tx + c.x * V.s, y = V.ty + c.y * V.s, r = Math.max(3, c.r * V.s + 2);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    if (!c.count) { ctx.setLineDash([3, 3]); ctx.lineWidth = 1.3; ctx.strokeStyle = 'rgba(210,222,230,.7)'; ctx.stroke(); ctx.setLineDash([]); continue; }
+    if (c.dead) { ctx.fillStyle = 'rgba(255,79,163,.28)'; ctx.fill(); ctx.strokeStyle = '#ff4fa3'; }
+    else ctx.strokeStyle = '#22c77a';
+    ctx.lineWidth = c.manual ? 2.6 : 2; ctx.stroke();
+    if (c.manual) { ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 7); ctx.fillStyle = ctx.strokeStyle; ctx.fill(); }
+  }
+  for (const [x, y] of P) {
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#1f8a70'; ctx.stroke();
+  }
+}
+function zoomAt(f, cx, cy) {
+  const Q = S.quads[S.cur]; if (!Q.has) return;
+  const fit = Math.min(V.cw / Q.W, V.ch / Q.H) * 0.97;
+  const ns = clampi(V.s * f, fit * 0.7, fit * 14); f = ns / V.s;
+  V.tx = cx - (cx - V.tx) * f; V.ty = cy - (cy - V.ty) * f; V.s = ns; draw();
+}
+const ptrs = new Map(); let G = null;
+function local(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+cv.addEventListener('pointerdown', (e) => {
+  const Q = S.quads[S.cur]; if (!Q.has) return;
+  cv.setPointerCapture(e.pointerId); const p = local(e); ptrs.set(e.pointerId, p);
+  if (ptrs.size === 1) {
+    let h = -1; Q.quad.forEach(([x, y], i) => { if (Math.hypot(V.tx + x * V.s - p[0], V.ty + y * V.s - p[1]) < 24) h = i; });
+    G = { mode: h >= 0 ? 'handle' : 'maybe', h, x0: p[0], y0: p[1], lx: p[0], ly: p[1] };
+  } else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    G = { mode: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]), s0: V.s, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2, tx0: V.tx, ty0: V.ty };
+  }
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!ptrs.has(e.pointerId) || !G) return;
+  const p = local(e); ptrs.set(e.pointerId, p); const Q = S.quads[S.cur];
+  if (G.mode === 'handle') {
+    const [ix, iy] = toImg(p[0], p[1]); Q.quad[G.h] = [clampi(ix, 0, Q.W), clampi(iy, 0, Q.H)];
+    classify(Q); refreshPanel(); draw(); return;
+  }
+  if (G.mode === 'maybe' && Math.hypot(p[0] - G.x0, p[1] - G.y0) > 8) G.mode = 'pan';
+  if (G.mode === 'pan') { V.tx += p[0] - G.lx; V.ty += p[1] - G.ly; G.lx = p[0]; G.ly = p[1]; draw(); }
+  if (G.mode === 'pinch' && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    const fit = Math.min(V.cw / Q.W, V.ch / Q.H) * 0.97, ns = clampi(G.s0 * d / G.d0, fit * 0.7, fit * 14), f = ns / G.s0;
+    V.s = ns; V.tx = mx - (G.mx - G.tx0) * f; V.ty = my - (G.my - G.ty0) * f; draw();
+  }
+});
+function endPtr(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  const Q = S.quads[S.cur];
+  if (G && G.mode === 'maybe') tap(...local(e));
+  if (G && G.mode === 'handle') { renderTabs(); renderResults(); }
+  ptrs.delete(e.pointerId);
+  if (ptrs.size === 1) { const p = [...ptrs.values()][0]; G = { mode: 'pan', lx: p[0], ly: p[1] }; } else if (!ptrs.size) G = null;
+}
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) G = null; });
+cv.addEventListener('wheel', (e) => { e.preventDefault(); const p = local(e); zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, p[0], p[1]); }, { passive: false });
+function tap(sx, sy) {
+  const Q = S.quads[S.cur]; const [x, y] = toImg(sx, sy);
+  if (x < 0 || y < 0 || x > Q.W || y > Q.H) return;
+  let best = null, bd = Infinity;
+  for (const c of Q.cells) { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = c; } }
+  const r = Q.rUser || Q.rAuto;
+  if (best && bd < Math.max(best.r * 1.25, 14 / V.s)) {
+    Q.edits.push({ t: best.dead ? 'del' : 'dead', x: best.x, y: best.y });
+    toast(best.dead ? 'Removida' : 'Marcada como morta');
+  } else { Q.edits.push({ t: 'add', x, y, r }); toast('Célula adicionada'); }
+  applyEdits(Q); refreshAll(false);
+}
+
+/* ===================== Eventos ===================== */
+$('bCam').onclick = () => $('fCam').click();
+$('bGal').onclick = () => $('fGal').click();
+async function onFiles(files) {
+  files = [...files]; if (!files.length) return;
+  for (let k = 0; k < files.length; k++) {
+    let i = S.cur + k; if (i >= S.quads.length) break;
+    await loadInto(i, files[k]);
+  }
+  if (files.length > 1) toast(`${Math.min(files.length, S.quads.length - S.cur)} fotos carregadas`);
+  refreshAll(true);
+}
+$('fCam').onchange = (e) => { onFiles(e.target.files); e.target.value = ''; };
+$('fGal').onchange = (e) => { onFiles(e.target.files); e.target.value = ''; };
+$('demo').onclick = async () => { const d = makeDemo(); S.quads[S.cur].deadAuto = true; await loadInto(S.cur, d.canvas, d.quad); refreshAll(true); toast('Exemplo carregado: toque nas células para corrigir'); };
+document.querySelectorAll('.ex').forEach(b => b.onclick = async () => { await loadInto(S.cur, b.dataset.ex); refreshAll(true); toast('Pré-contagem pronta: toque para corrigir'); });
+$('bUndo').onclick = () => { const Q = S.quads[S.cur]; if (!Q.edits.length) return; Q.edits.pop(); applyEdits(Q); refreshAll(false); };
+document.querySelectorAll('#bordas button').forEach(b => b.onclick = () => { const Q = S.quads[S.cur]; Q.bordas = b.dataset.b; classify(Q); refreshAll(false); });
+$('zin').onclick = () => zoomAt(1.4, V.cw / 2, V.ch / 2);
+$('zout').onclick = () => zoomAt(1 / 1.4, V.cw / 2, V.ch / 2);
+$('zfit').onclick = () => { fitView(); draw(); };
+let deb = 0; const redetect = () => { clearTimeout(deb); deb = setTimeout(() => { const Q = S.quads[S.cur]; if (!Q.has) return; detect(Q); refreshAll(false); savePrefs(); }, 120); };
+$('rSl').oninput = (e) => { const Q = S.quads[S.cur]; Q.rUser = +e.target.value; $('rLab').textContent = (2 * Q.rUser).toFixed(0) + ' px'; redetect(); };
+$('rAuto').onclick = (e) => { e.preventDefault(); const Q = S.quads[S.cur]; Q.rUser = null; redetect(); };
+$('sSl').oninput = (e) => { const Q = S.quads[S.cur]; Q.sens = +e.target.value; $('sLab').textContent = Q.sens; redetect(); };
+$('dChk').onchange = (e) => { const Q = S.quads[S.cur]; Q.deadAuto = e.target.checked; redetect(); };
+$('dSl').oninput = (e) => { const Q = S.quads[S.cur]; Q.deadThr = +e.target.value; $('dLab').textContent = Q.deadThr; redetect(); };
+$('nq').onchange = () => { savePrefs(); refreshAll(true); };
+$('dil').oninput = $('vol').oninput = () => { savePrefs(); renderResults(); };
+$('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(resultText()); toast('Resultado copiado ✔'); } catch { toast('Não deu para copiar'); } };
+$('bShare').onclick = async () => { const t = resultText(); if (navigator.share) { try { await navigator.share({ title: 'Contagem de células', text: t }); } catch {} } else { try { await navigator.clipboard.writeText(t); toast('Copiado (compartilhar não disponível aqui)'); } catch {} } };
+$('bNew').onclick = () => { if (S.quads.some(q => q.has) && !confirm('Apagar as fotos e começar uma contagem nova?')) return; S.quads = []; S.cur = 0; refreshAll(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+addEventListener('resize', () => { sizeCanvas(); fitView(); draw(); });
+
+/* ===================== Início ===================== */
+loadPrefs(); sizeCanvas(); refreshAll(true);
+(async () => { // modo de teste: ?teste=a.jpg,b.jpg  ou ?exemplo=1
+  const u = new URLSearchParams(location.search);
+  if (u.get('exemplo')) $('demo').click();
+  const t = u.get('teste');
+  if (t) { const L = t.split(','); $('nq').value = Math.max(L.length, 1); ensureQuads(); for (let i = 0; i < L.length; i++) await loadInto(i, L[i]); S.cur = +(u.get('q') || 0); if (u.get('zoom')) { refreshAll(true); zoomAt(+u.get('zoom'), V.cw / 2, V.ch / 2); }
+    refreshAll(!u.get('zoom')); console.log('teste: ' + S.quads.map((q, i) => `Q${i + 1} r=${q.rAuto} vivas=${q.nV} mortas=${q.nM} detectadas=${q.cells && q.cells.length} ${q.ms}ms`).join(' | ')); }
+})();
+</script>
+</body>
+</html>
