@@ -3,313 +3,455 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#0e1a24" />
+<meta name="theme-color" content="#0a2530" />
 <title>Contador de Células · Neubauer</title>
 <style>
   :root{
-    --bg:#eef2f5; --card:#ffffff; --ink:#13202b; --mut:#5d6b78; --line:#dde4ea;
-    --pri:#1f8a70; --pri2:#16705a; --viva:#22c77a; --morta:#ff4fa3; --borda:#ff5d73;
-    --dark:#0e1a24; --r:16px;
+    /* paleta "bancada de laboratório": petróleo + ciano de citosol + violeta (hematoxilina) + rosa (eosina) */
+    --bg:#f3f7f8; --card:#ffffff; --ink:#0c2a33; --mut:#5a7480; --faint:#8ea2ab; --line:#e0e9ec; --line2:#cfdce1;
+    --pri:#0a8576; --pri2:#07665b; --pri-soft:#e4f5f2; --pri-line:#b5e2db;
+    --viol:#5b4bc4; --viol-soft:#eeebfb;
+    --viva:#16c28a; --morta:#ff4fa3; --borda:#ff5d73;
+    --dark:#0a2530; --dark2:#0f3a45;
+    --r:18px; --r-sm:12px;
+    --sh:0 1px 2px rgba(12,42,51,.05),0 8px 24px -8px rgba(12,42,51,.10);
+    --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
   [hidden]{display:none!important}
-  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-  body{padding-bottom:env(safe-area-inset-bottom)}
-  .wrap{max-width:760px;margin:0 auto;padding:12px 12px 40px}
-  header{display:flex;align-items:center;gap:12px;padding:6px 4px 12px}
-  header svg{flex:none}
-  header h1{font-size:20px;margin:0;letter-spacing:-.2px}
-  header p{margin:2px 0 0;color:var(--mut);font-size:13px}
-  .card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(16,32,48,.06),0 6px 20px rgba(16,32,48,.06);padding:14px;margin-bottom:12px}
-  .setup{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mut);font-weight:600}
-  input[type=number],select{font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fbfcfd;color:var(--ink);width:100%;min-width:0}
-  input:focus,select:focus{outline:none;border-color:var(--pri)}
-  .modo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-  .modo button{font:inherit;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-size:20px;color:var(--ink)}
-  .modo button span{font-size:13px;font-weight:800}
-  .modo button small{font-size:11px;color:var(--mut);font-weight:600}
-  .modo button.on{border-color:var(--pri);background:#e6f5f0;box-shadow:0 0 0 2px rgba(31,138,112,.15)}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Inter","Segoe UI Variable","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-size:15px;line-height:1.4;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom);
+    background-image:radial-gradient(900px 340px at 85% -80px,rgba(10,133,118,.10),transparent 70%),radial-gradient(700px 300px at 0% -60px,rgba(91,75,196,.07),transparent 70%);background-repeat:no-repeat}
+  .i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .i.s{width:16px;height:16px}
+  button{-webkit-appearance:none}
+  :focus-visible{outline:2.5px solid var(--viol);outline-offset:2px}
+
+  /* ---------- topo ---------- */
+  .top{position:sticky;top:0;z-index:10;background:rgba(243,247,248,.82);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid rgba(12,42,51,.07)}
+  .top .in{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+  .logo{flex:none;width:40px;height:40px;filter:drop-shadow(0 4px 8px rgba(10,37,48,.25))}
+  .brand{flex:1;min-width:0}
+  .brand h1{font-size:17px;margin:0;letter-spacing:-.3px;font-weight:750;line-height:1.15}
+  .brand p{margin:1px 0 0;color:var(--mut);font-size:12px;font-family:var(--mono);letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .acct{flex:none;display:flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--card);border-radius:999px;padding:4px 14px 4px 4px;font:inherit;font-weight:650;font-size:13px;color:var(--ink);cursor:pointer;max-width:46%;transition:border-color .15s,box-shadow .15s}
+  .acct:hover{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+  .acct .av{width:28px;height:28px;border-radius:50%;background:var(--bg);color:var(--mut);display:grid;place-items:center;flex:none}
+  .acct .av .i{width:16px;height:16px}
+  .acct #acctNome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .acct.on .av{background:linear-gradient(135deg,var(--pri),var(--viol));color:#fff}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:760px;margin:0 auto;padding:14px 14px 48px}
+  .gA,.gB1,.gB2{display:block}
+  @media (min-width:1040px){
+    .wrap{max-width:1180px;padding:22px 20px 56px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr);grid-template-rows:auto 1fr;column-gap:22px;align-items:start}
+    .aviso{grid-column:1/-1}
+    .gA{grid-column:1;grid-row:1/span 2;position:sticky;top:76px}
+    .gB1{grid-column:2;grid-row:1}
+    .gB2{grid-column:2;grid-row:2}
+    .viewer{height:min(70vh,660px)!important}
+    .wrap .sh .n{display:none}
+  }
+
+  .card{background:var(--card);border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--sh);padding:16px;margin-bottom:14px;animation:in .35s ease both}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}}
+  .sh{display:flex;align-items:center;gap:10px;margin:2px 2px 10px;font-size:11.5px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--mut);font-family:var(--mono)}
+  .sh .n{width:22px;height:22px;border-radius:7px;background:var(--viol-soft);color:var(--viol);display:grid;place-items:center;font-size:11px;letter-spacing:0}
+  .sh::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+  h3{font-size:11.5px;text-transform:uppercase;letter-spacing:1.1px;color:var(--mut);margin:0 0 12px;font-family:var(--mono);font-weight:700}
+
+  /* ---------- campos ---------- */
+  .setup{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  label.f{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut);font-weight:650}
+  input[type=number],select,input[type=text],input[type=email],input[type=password],input[type=search],textarea{font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line2);border-radius:var(--r-sm);background:#fbfdfd;color:var(--ink);width:100%;min-width:0;resize:vertical;transition:border-color .15s,box-shadow .15s,background .15s}
+  select{appearance:none;-webkit-appearance:none;padding-right:34px;background:#fbfdfd url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235a7480' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 11px center/16px no-repeat}
+  input:hover,select:hover,textarea:hover{border-color:#aebfc7}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 4px var(--pri-soft);background:#fff}
+  input::placeholder,textarea::placeholder{color:var(--faint)}
+  .unit{position:relative}
+  .unit input{padding-right:40px;font-variant-numeric:tabular-nums}
+  .unit span{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--faint);font-family:var(--mono);pointer-events:none}
+
+  /* ---------- método ---------- */
+  .modo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .modo button{font:inherit;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px 6px 11px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:var(--mut);transition:all .15s;text-align:center}
+  .modo button .i{width:24px;height:24px;margin-bottom:3px;color:var(--faint);transition:color .15s}
+  .modo button span{font-size:13px;font-weight:700;color:var(--ink);line-height:1.15}
+  .modo button small{font-size:11px;color:var(--faint);font-weight:550}
+  .modo button:hover{border-color:var(--pri-line);transform:translateY(-1px)}
+  .modo button.on{border-color:var(--pri);background:linear-gradient(180deg,#f2fbf9,var(--pri-soft));box-shadow:0 0 0 3px rgba(10,133,118,.12)}
+  .modo button.on .i{color:var(--pri)}
   .modo button.on span{color:var(--pri2)}
-  .digRow{display:grid;grid-template-columns:44px 1fr 1fr;gap:10px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
+  .digRow{display:grid;grid-template-columns:44px 1fr 1fr;gap:12px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
   .digRow:last-child{border-bottom:0}
-  .digRow b{font-size:17px;padding-bottom:10px}
-  .digRow label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);font-weight:600}
-  .digRow input{font-size:20px;font-weight:700;text-align:center}
-  .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+  .digRow b{font-size:14px;font-family:var(--mono);padding-bottom:12px;color:var(--viol)}
+  .digRow label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mut);font-weight:650}
+  .digRow input{font-size:20px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+
+  /* ---------- captura ---------- */
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 1px 10px;scrollbar-width:none}
   .tabs::-webkit-scrollbar{display:none}
-  .tab{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);display:flex;gap:7px;align-items:center;cursor:pointer}
-  .tab small{font-weight:600;color:var(--mut);font-size:12px}
-  .tab.on{background:var(--dark);border-color:var(--dark);color:#fff}
-  .tab.on small{color:#9fdcc8}
-  .tab .ok{width:8px;height:8px;border-radius:50%;background:var(--viva)}
-  .viewer{position:relative;background:var(--dark);border-radius:var(--r);overflow:hidden;height:min(64vh,560px);touch-action:none;user-select:none}
+  .tab{flex:none;border:1px solid var(--line2);background:var(--card);border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink);display:flex;gap:7px;align-items:center;cursor:pointer;transition:all .15s}
+  .tab:hover{border-color:var(--pri)}
+  .tab small{font-weight:600;color:var(--mut);font-size:12px;font-family:var(--mono)}
+  .tab small .dm{color:#e0338a;font-weight:700;font-style:normal}
+  .tab small .dm::before{content:"· "}
+  .tab.on{background:var(--dark);border-color:var(--dark);color:#fff;box-shadow:0 4px 12px -2px rgba(10,37,48,.35)}
+  .tab.on small{color:#8fe0d0}
+  .tab.on small .dm{color:#ff8cc6}
+  .tab .ok{width:8px;height:8px;border-radius:50%;background:var(--viva);box-shadow:0 0 0 3px rgba(22,194,138,.22)}
+  .tab .i{width:15px;height:15px;opacity:.8}
+  .viewer{position:relative;background:radial-gradient(120% 90% at 50% 0%,#12404a 0%,#0a2530 55%,#071a22 100%);border-radius:var(--r);overflow:hidden;height:min(64vh,560px);touch-action:none;user-select:none;border:1px solid #0f3340;box-shadow:var(--sh)}
   .viewer canvas{display:block;width:100%;height:100%}
-  .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#cfe3ef;text-align:center;padding:20px}
-  .empty h2{margin:0;font-size:17px;color:#fff}
-  .empty p{margin:0;font-size:13px;max-width:300px;color:#9bb3c3;line-height:1.45}
+  .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#cfe3ef;text-align:center;padding:22px;
+    background-image:radial-gradient(rgba(143,224,208,.16) 1px,transparent 1.2px);background-size:22px 22px;background-position:center}
+  .empty .badge{width:84px;height:84px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
+  .empty h2{margin:4px 0 0;font-size:18px;color:#fff;letter-spacing:-.2px}
+  .empty p{margin:0;font-size:13.5px;max-width:320px;color:#9cc0cb;line-height:1.5}
+  .exs{display:flex;flex-direction:column;gap:9px;align-items:center;margin-top:6px}
+  .exs .lbl{font-size:11px;color:#6fa0ad;font-weight:700;letter-spacing:1.2px;font-family:var(--mono)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .chip{font:inherit;font-size:12.5px;font-weight:650;display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid rgba(143,224,208,.28);background:rgba(143,224,208,.08);color:#b9efe3;cursor:pointer;transition:all .15s}
+  .chip:hover{background:rgba(143,224,208,.18);border-color:rgba(143,224,208,.55);transform:translateY(-1px)}
+  .chip .i{width:15px;height:15px}
   .zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
-  .zoom button{width:38px;height:38px;border-radius:11px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer}
+  .zoom button{width:38px;height:38px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(10,37,48,.55);color:#fff;display:grid;place-items:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;transition:background .15s}
+  .zoom button:hover{background:rgba(255,255,255,.2)}
   .hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
-  .pill{background:rgba(10,20,28,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;border-radius:999px;padding:5px 10px;font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center}
+  .pill{background:rgba(10,37,48,.72);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:650;display:flex;gap:7px;align-items:center;font-variant-numeric:tabular-nums}
+  .pill span#hV,.pill span#hM{font-family:var(--mono);font-weight:700}
   .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
-  .busy{position:absolute;inset:0;background:rgba(14,26,36,.55);display:none;align-items:center;justify-content:center;color:#fff;font-weight:600;gap:10px}
+  .busy{position:absolute;inset:0;background:rgba(7,26,34,.62);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;color:#fff;font-weight:650;gap:12px}
   .busy.on{display:flex}
-  .spin{width:22px;height:22px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite}
+  .spin{width:22px;height:22px;border:3px solid rgba(255,255,255,.22);border-top-color:#5eead4;border-radius:50%;animation:sp .8s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
-  .actions{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:10px 0}
-  .btn{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s,background .2s}
+  .actions{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:12px 0 14px}
+
+  /* ---------- botões ---------- */
+  .btn{font:inherit;font-weight:700;font-size:15px;border:1px solid transparent;border-radius:var(--r-sm);padding:0 16px;min-height:46px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;transition:transform .08s,background .15s,box-shadow .15s,border-color .15s}
   .btn:active{transform:scale(.97)}
-  .btn.pri{background:var(--pri);color:#fff}
-  .btn.sec{background:#e3ebf0;color:var(--ink)}
-  .btn.ghost{background:transparent;color:var(--pri);border:1.5px solid var(--line)}
-  .btn:disabled{opacity:.45}
+  .btn.pri{background:linear-gradient(180deg,#0c9786,var(--pri));color:#fff;box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 6px 14px -4px rgba(10,133,118,.55)}
+  .btn.pri:hover{background:linear-gradient(180deg,#0aa090,#087c6e);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 8px 18px -4px rgba(10,133,118,.6)}
+  .btn.sec{background:var(--card);color:var(--ink);border-color:var(--line2)}
+  .btn.sec:hover{border-color:var(--pri);background:#f8fdfc}
+  .btn.ghost{background:transparent;color:var(--pri2);border-color:var(--line2)}
+  .btn.ghost:hover{background:var(--pri-soft);border-color:var(--pri-line)}
+  .btn:disabled{opacity:.4;pointer-events:none}
   .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .seg{display:flex;flex-wrap:wrap;gap:6px}
-  .seg button{font:inherit;font-size:13px;font-weight:600;border:1.5px solid var(--line);background:#fbfcfd;border-radius:9px;padding:7px 10px;color:var(--ink);cursor:pointer}
-  .seg button.on{border-color:var(--pri);background:#e6f5f0;color:var(--pri2)}
-  h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:0 0 10px}
-  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}
-  .legend span{display:flex;align-items:center;gap:6px}
+  .seg button{font:inherit;font-size:13px;font-weight:650;border:1.5px solid var(--line2);background:#fbfdfd;border-radius:10px;padding:8px 11px;color:var(--ink);cursor:pointer;transition:all .15s}
+  .seg button:hover{border-color:var(--pri-line)}
+  .seg button.on{border-color:var(--pri);background:var(--pri-soft);color:var(--pri2)}
+  .legend{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:14px;padding:10px 12px;background:var(--bg);border-radius:var(--r-sm)}
+  .legend span{display:flex;align-items:center;gap:7px}
   .ring{width:13px;height:13px;border-radius:50%;border:2.5px solid}
   details summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center}
   details summary::-webkit-details-marker{display:none}
-  details summary:after{content:"▾";color:var(--mut)}
-  details[open] summary:after{content:"▴"}
-  .sl{margin-top:14px}
-  .sl .top{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
-  .sl .top b{color:var(--pri2)}
-  .sl .hint{font-size:12px;color:var(--mut);margin-top:4px}
+  details summary::after{content:"";width:18px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235a7480' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/18px no-repeat;transition:transform .2s}
+  details[open] summary::after{transform:rotate(180deg)}
+  .sl{margin-top:16px}
+  .sl .top{display:flex;justify-content:space-between;font-size:13px;font-weight:650;margin-bottom:6px}
+  .sl .top b{color:var(--pri2);font-family:var(--mono);background:var(--pri-soft);padding:1px 8px;border-radius:6px;font-size:12px}
+  .sl .hint{font-size:12.5px;color:var(--mut);margin-top:4px;line-height:1.5}
+  a{color:var(--pri2);text-underline-offset:2px}
   input[type=range]{width:100%;accent-color:var(--pri);height:28px}
-  .chk{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
+  .chk{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:650}
   .chk input{width:20px;height:20px;accent-color:var(--pri)}
+
+  /* ---------- resultado ---------- */
   .big{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-  .stat{background:#f5f8fa;border-radius:12px;padding:12px}
-  .stat .v{font-size:26px;font-weight:800;letter-spacing:-.5px}
-  .stat .l{font-size:12px;color:var(--mut);font-weight:600;margin-top:2px}
-  .stat.hero{grid-column:1/-1;background:linear-gradient(135deg,#0e1a24,#17384a);color:#fff}
-  .stat.hero .l{color:#a9c9d8}
-  .stat.hero .v{font-size:30px}
-  .via{height:8px;background:#ffd6ea;border-radius:99px;overflow:hidden;margin-top:8px}
-  .via i{display:block;height:100%;background:var(--viva);border-radius:99px;transition:width .4s}
-  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
-  th,td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line)}
-  th:first-child,td:first-child{text-align:left}
-  th{font-size:12px;color:var(--mut);font-weight:700}
-  .formula{font-size:12.5px;color:var(--mut);margin-top:10px;line-height:1.5}
-  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);background:var(--dark);color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
-  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-  .tip{font-size:13px;color:var(--mut);line-height:1.5}
+  .stat{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:13px 14px;position:relative}
+  .stat .v{font-size:26px;font-weight:750;letter-spacing:-.6px;font-variant-numeric:tabular-nums;line-height:1.1}
+  .stat .l{font-size:12px;color:var(--mut);font-weight:600;margin-top:5px;display:flex;align-items:center;gap:6px}
+  .stat.hero{grid-column:1/-1;border:0;padding:18px 18px 16px;color:#fff;overflow:hidden;
+    background:radial-gradient(120% 140% at 100% 0%,rgba(94,234,212,.28),transparent 55%),linear-gradient(135deg,#082029 0%,#0d4650 100%)}
+  .stat.hero::before{content:"";position:absolute;inset:0;opacity:.5;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 55 16.5v31L28 63 1 47.5v-31zM28 63v33M1 47.5 -26 63M55 47.5 82 63' fill='none' stroke='%2395e7d9' stroke-opacity='.12' stroke-width='1'/%3E%3C/svg%3E")}
+  .stat.hero>*{position:relative}
+  .stat.hero .eb{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#8fe0d0;font-family:var(--mono);font-weight:700;margin-bottom:8px}
+  .stat.hero .v{font-size:38px;letter-spacing:-1px;font-weight:760}
+  .stat.hero .l{color:#a9d4d6;font-size:13px;margin-top:6px;line-height:1.4}
+  .stat .dt{width:8px;height:8px;border-radius:50%;flex:none}
+  .stat.via{display:flex;align-items:center;gap:12px;justify-content:space-between}
+  .rng{width:54px;height:54px;flex:none;transform:rotate(-90deg)}
+  .rng circle{fill:none;stroke-width:3.4}
+  .rng .bg{stroke:#ffd0e6}
+  .rng #rViaBar{stroke:var(--viva);stroke-linecap:round;transition:stroke-dasharray .5s ease}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left;font-family:var(--mono);color:var(--viol);font-weight:700}
+  th{font-size:11px;color:var(--faint);font-weight:700;text-transform:uppercase;letter-spacing:.8px;font-family:var(--mono)}
+  tbody tr:last-child td{border-bottom:0}
+  .formula{font-size:12.5px;color:var(--mut);margin-top:12px;line-height:1.55;padding:11px 13px;background:var(--viol-soft);border-radius:var(--r-sm);border:1px solid #ddd8f6}
+  .formula b{color:var(--ink)}
+  .divider{height:1px;background:var(--line);margin:18px 0 16px}
+  .tip{font-size:13px;color:var(--mut);line-height:1.55}
   .tip b{color:var(--ink)}
-  input[type=text],input[type=email],input[type=password],input[type=search],textarea{font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fbfcfd;color:var(--ink);width:100%;min-width:0;resize:vertical}
-  input[type=text]:focus,input[type=email]:focus,input[type=password]:focus,textarea:focus,input[type=search]:focus{outline:none;border-color:var(--pri)}
-  .acct{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px 6px 8px;font:inherit;font-weight:700;font-size:13px;color:var(--ink);cursor:pointer;max-width:42%}
-  .acct #acctNome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .acct.on{background:#e6f5f0;border-color:#bfe5d8;color:var(--pri2)}
-  .aviso{background:#fff6dd;border:1px solid #f1dd9c;color:#6b5512;border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:10px;display:flex;gap:6px;align-items:center}
+  .tip .i{vertical-align:-3px;margin-right:4px;color:var(--faint)}
+
+  /* ---------- avisos, toast, folha ---------- */
+  .aviso{background:#fff7e0;border:1px solid #f2dfa0;color:#6b5512;border-radius:var(--r-sm);padding:9px 13px;font-size:13px;margin-bottom:14px;display:flex;gap:8px;align-items:center}
   .aviso button{margin-left:auto;border:0;background:transparent;color:#6b5512;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
-  .sheetBg{position:fixed;inset:0;background:rgba(8,16,24,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
-  .sheet{position:relative;background:var(--card);width:100%;max-width:460px;border-radius:20px 20px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2);animation:up .22s ease-out}
-  @media (min-width:600px){ .sheetBg{align-items:center} .sheet{border-radius:20px} }
+  .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(30px);background:var(--dark);color:#fff;padding:11px 18px 11px 14px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:99;display:flex;align-items:center;gap:10px;box-shadow:0 12px 30px -8px rgba(10,37,48,.5);max-width:calc(100vw - 32px)}
+  .toast::before{content:"";width:8px;height:8px;border-radius:50%;background:#5eead4;flex:none;box-shadow:0 0 0 4px rgba(94,234,212,.2)}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .sheetBg{position:fixed;inset:0;background:rgba(7,26,34,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+  .sheet{position:relative;background:var(--card);width:100%;max-width:440px;border-radius:24px 24px 0 0;padding:26px 22px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -10px 50px rgba(0,0,0,.25);animation:up .25s ease-out}
+  @media (min-width:600px){ .sheetBg{align-items:center} .sheet{border-radius:24px} }
   @keyframes up{from{transform:translateY(40px);opacity:0}}
-  .sheet h2{margin:0 0 6px;font-size:20px}
-  .sheet .x{position:absolute;right:12px;top:12px;border:0;background:#eef2f5;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:14px}
-  .hItem{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
-  .hItem:last-child{border-bottom:0}
-  .hItem .th{width:54px;height:54px;border-radius:10px;background:#dfe6eb center/cover;flex:none}
+  .sheet h2{margin:12px 0 6px;font-size:22px;letter-spacing:-.4px}
+  .sheet .mark{width:52px;height:52px;filter:drop-shadow(0 6px 12px rgba(10,37,48,.28))}
+  .sheet .x{position:absolute;right:14px;top:14px;border:0;background:var(--bg);color:var(--mut);width:34px;height:34px;border-radius:50%;cursor:pointer;display:grid;place-items:center;transition:background .15s}
+  .sheet .x:hover{background:var(--line)}
+  .err{color:#c2334d;min-height:1.2em;margin:10px 0 0}
+
+  /* ---------- histórico ---------- */
+  .hHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .hHead h3{margin:0}
+  .srch{position:relative;flex:1;max-width:58%}
+  .srch .i{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--faint);pointer-events:none}
+  .srch input{padding:8px 10px 8px 34px;font-size:14px;border-radius:999px}
+  .hItem{display:flex;gap:12px;align-items:center;padding:10px 8px;margin:0 -8px;border-radius:14px;cursor:pointer;transition:background .15s}
+  .hItem:hover{background:var(--bg)}
+  .hItem .th{width:56px;height:56px;border-radius:12px;background:var(--line) center/cover;flex:none;border:1px solid var(--line2)}
   .hItem .tx{flex:1;min-width:0}
   .hItem .t1{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hItem .t2{font-size:12.5px;color:var(--mut);margin-top:2px}
-  .hItem .t3{font-size:12.5px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:italic}
-  .hItem .del{border:0;background:transparent;font-size:17px;cursor:pointer;padding:8px;color:#b04a5c}
-  @media (max-width:420px){ .setup{grid-template-columns:1fr 1fr} .setup label:last-child{grid-column:1/-1} .stat .v{font-size:22px} }
+  .hItem .t2{font-size:12.5px;color:var(--mut);margin-top:2px;font-variant-numeric:tabular-nums}
+  .hItem .t3{font-size:12.5px;color:var(--faint);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hItem .del{border:0;background:transparent;cursor:pointer;padding:9px;border-radius:10px;color:var(--faint);display:grid;place-items:center;transition:all .15s}
+  .hItem .del:hover{background:#fde8ee;color:#c2334d}
+  .foot{text-align:center;font-size:12px;color:var(--faint);line-height:1.6;margin-top:6px}
+  .foot .i{vertical-align:-4px;margin-right:4px}
+  @media (max-width:420px){ .setup{grid-template-columns:1fr 1fr} .setup label:last-child{grid-column:1/-1} .stat .v{font-size:22px} .stat.hero .v{font-size:32px} }
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gLogo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#0a2530"/></linearGradient>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+    <symbol id="i-microscope" viewBox="0 0 24 24"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-mark" viewBox="0 0 44 44"><rect width="44" height="44" rx="13" fill="url(#gLogo)"/><g stroke="#8fe0d0" stroke-opacity=".38" stroke-width="1.1"><path d="M9 16h26M9 22h26M9 28h26M16 9v26M22 9v26M28 9v26"/></g><circle cx="17.5" cy="17.5" r="4.2" fill="rgba(94,234,212,.18)" stroke="#5eead4" stroke-width="2.1"/><circle cx="27" cy="26.5" r="4.2" fill="rgba(94,234,212,.18)" stroke="#5eead4" stroke-width="2.1"/><circle cx="27.5" cy="15.5" r="3.4" fill="rgba(255,79,163,.35)" stroke="#ff6bb3" stroke-width="2"/></symbol>
+  </defs>
+</svg>
+
+<header class="top"><div class="in">
+  <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><use href="#i-mark"/></svg>
+  <div class="brand"><h1>Contador de Células</h1><p>Câmara de Neubauer · foto → células/mL</p></div>
+  <button class="acct" id="bConta" title="Minha conta"><span class="av" id="acctIco"><svg class="i"><use href="#i-user"/></svg></span><span id="acctNome">Entrar</span></button>
+</div></header>
+
 <div class="wrap">
-  <header>
-    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
-      <rect width="44" height="44" rx="12" fill="#0e1a24"/>
-      <g stroke="#3b5566" stroke-width="1.2"><path d="M8 15h28M8 22h28M8 29h28M15 8v28M22 8v28M29 8v28"/></g>
-      <circle cx="18.5" cy="18.5" r="4" fill="none" stroke="#22c77a" stroke-width="2.2"/>
-      <circle cx="26" cy="26" r="4" fill="none" stroke="#22c77a" stroke-width="2.2"/>
-      <circle cx="27" cy="15" r="3.3" fill="rgba(255,79,163,.3)" stroke="#ff4fa3" stroke-width="2"/>
-    </svg>
-    <div style="flex:1;min-width:0"><h1>Contador de Células</h1><p>Câmara de Neubauer · foto → contagem → células/mL</p></div>
-    <button class="acct" id="bConta" title="Minha conta"><span id="acctIco">👤</span><span id="acctNome">Entrar</span></button>
-  </header>
-  <div class="aviso" id="avisoEdit" hidden>✏️ Editando: <b id="avisoTit"></b> <button id="bSairEdit">fechar</button></div>
+  <div class="aviso" id="avisoEdit" hidden><svg class="i s"><use href="#i-pencil"/></svg> Editando: <b id="avisoTit"></b> <button id="bSairEdit">fechar</button></div>
 
-  <section class="card setup">
-    <label class="f">Quadrantes
-      <select id="nq"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>8</option><option>9</option></select>
-    </label>
-    <label class="f">Diluição (×)
-      <input id="dil" type="number" inputmode="decimal" min="1" step="0.5" value="2" />
-    </label>
-    <label class="f">Volume total (mL)
-      <input id="vol" type="number" inputmode="decimal" min="0" step="0.1" placeholder="opcional" />
-    </label>
-  </section>
+  <div class="gB1">
+    <div class="sh"><span class="n">1</span>Amostra</div>
+    <section class="card setup">
+      <label class="f">Quadrantes
+        <select id="nq"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>8</option><option>9</option></select>
+      </label>
+      <label class="f">Diluição
+        <div class="unit"><input id="dil" type="number" inputmode="decimal" min="1" step="0.5" value="2" /><span>×</span></div>
+      </label>
+      <label class="f">Volume total
+        <div class="unit"><input id="vol" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0,0" /><span>mL</span></div>
+      </label>
+    </section>
 
-  <div class="modo" id="modo">
-    <button data-m="camara">🔬<span>Câmara inteira</span><small>1 foto, 4 quadrantes</small></button>
-    <button data-m="foto">📷<span>Por quadrante</span><small>1 foto cada</small></button>
-    <button data-m="digitar">✍️<span>Digitar</span><small>contei no olho</small></button>
+    <div class="sh"><span class="n">2</span>Método</div>
+    <div class="modo" id="modo">
+      <button data-m="camara"><svg class="i"><use href="#i-microscope"/></svg><span>Câmara inteira</span><small>1 foto · 4 quadrantes</small></button>
+      <button data-m="foto"><svg class="i"><use href="#i-camera"/></svg><span>Por quadrante</span><small>1 foto cada</small></button>
+      <button data-m="digitar"><svg class="i"><use href="#i-hash"/></svg><span>Digitar</span><small>contei no olho</small></button>
+    </div>
+
+    <section class="card" id="digCard" hidden>
+      <h3>Contagem em cada quadrante</h3>
+      <div id="digList"></div>
+      <p class="tip" style="margin:10px 0 0">Dica: o “Enter” do teclado pula para o próximo campo.</p>
+    </section>
   </div>
 
-  <section class="card" id="digCard" hidden>
-    <h3>Digite quanto contou em cada quadrante</h3>
-    <div id="digList"></div>
-    <p class="tip" style="margin:10px 0 0">Dica: o “Enter” do teclado pula para o próximo campo.</p>
-  </section>
+  <div class="gA">
+    <div class="sh"><span class="n">3</span>Captura</div>
+    <nav class="tabs" id="tabs"></nav>
 
-  <nav class="tabs" id="tabs"></nav>
+    <div class="viewer" id="viewer">
+      <canvas id="cv"></canvas>
+      <div class="empty" id="empty">
+        <svg class="badge" viewBox="0 0 44 44" aria-hidden="true"><use href="#i-mark"/></svg>
+        <h2 id="emptyT">Quadrante 1</h2>
+        <p id="emptyP"></p>
+        <div class="exs" id="exemplos"><div class="lbl">OU TESTE COM UM EXEMPLO</div>
+          <div class="chips">
+            <button class="chip ex" data-ex="exemplos/hemacias.jpg"><svg class="i"><use href="#i-drop"/></svg>Hemácias · foto real</button>
+            <button class="chip ex" data-ex="exemplos/celulas-contraste-de-fase.jpg"><svg class="i"><use href="#i-microscope"/></svg>Contraste de fase · foto real</button>
+            <button class="chip" id="demo"><svg class="i"><use href="#i-spark"/></svg>Vivas e mortas · simulado</button>
+          </div>
+        </div>
+      </div>
+      <div class="hud" id="hud" hidden>
+        <span class="pill"><span class="dot" style="background:var(--viva)"></span><span id="hV">0</span> vivas</span>
+        <span class="pill"><span class="dot" style="background:var(--morta)"></span><span id="hM">0</span> mortas</span>
+      </div>
+      <div class="zoom" id="zoomBtns" hidden>
+        <button id="zin" aria-label="Aproximar"><svg class="i"><use href="#i-plus"/></svg></button>
+        <button id="zout" aria-label="Afastar"><svg class="i"><use href="#i-minus"/></svg></button>
+        <button id="zfit" aria-label="Enquadrar"><svg class="i"><use href="#i-fit"/></svg></button>
+      </div>
+      <div class="busy" id="busy"><div class="spin"></div>Procurando células…</div>
+    </div>
 
-  <div class="viewer" id="viewer">
-    <canvas id="cv"></canvas>
-    <div class="empty" id="empty">
-      <svg width="74" height="74" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="35" fill="#16303f"/><g stroke="#2e5568" stroke-width="1.4"><path d="M12 27h50M12 37h50M12 47h50M27 12v50M37 12v50M47 12v50"/></g><circle cx="31" cy="31" r="5" fill="none" stroke="#22c77a" stroke-width="2.4"/><circle cx="44" cy="42" r="5" fill="none" stroke="#22c77a" stroke-width="2.4"/><circle cx="43" cy="28" r="4" fill="rgba(255,79,163,.3)" stroke="#ff4fa3" stroke-width="2.2"/></svg>
-      <h2 id="emptyT">Quadrante 1</h2>
-      <p id="emptyP"></p>
-      <div id="exemplos" style="display:flex;flex-direction:column;gap:10px;align-items:center"><div style="font-size:12px;color:#7f9aab;font-weight:700;letter-spacing:.5px;margin-top:4px">EXPERIMENTAR COM UM EXEMPLO</div>
-      <div class="row" style="justify-content:center">
-        <button class="btn ghost ex" data-ex="exemplos/hemacias.jpg" style="color:#9fdcc8;border-color:#2e5568;padding:9px 12px;font-size:13px">🩸 Hemácias (foto real)</button>
-        <button class="btn ghost ex" data-ex="exemplos/celulas-contraste-de-fase.jpg" style="color:#9fdcc8;border-color:#2e5568;padding:9px 12px;font-size:13px">🔬 Contraste de fase (foto real)</button>
-        <button class="btn ghost" id="demo" style="color:#9fdcc8;border-color:#2e5568;padding:9px 12px;font-size:13px">✨ Vivas e mortas (simulado)</button>
-      </div></div>
+    <div class="actions" id="acts">
+      <button class="btn pri" id="bCam"><svg class="i"><use href="#i-camera"/></svg>Tirar foto</button>
+      <button class="btn sec" id="bGal"><svg class="i"><use href="#i-image"/></svg>Galeria</button>
+      <button class="btn sec" id="bUndo" title="Desfazer" aria-label="Desfazer" disabled><svg class="i"><use href="#i-undo"/></svg></button>
     </div>
-    <div class="hud" id="hud" hidden>
-      <span class="pill"><span class="dot" style="background:var(--viva)"></span><span id="hV">0</span> vivas</span>
-      <span class="pill"><span class="dot" style="background:var(--morta)"></span><span id="hM">0</span> mortas</span>
-    </div>
-    <div class="zoom" id="zoomBtns" hidden>
-      <button id="zin" aria-label="Aproximar">+</button>
-      <button id="zout" aria-label="Afastar">−</button>
-      <button id="zfit" aria-label="Enquadrar" style="font-size:15px">⤢</button>
-    </div>
-    <div class="busy" id="busy"><div class="spin"></div>Procurando células…</div>
+    <input type="file" id="fCam" accept="image/*" capture="environment" hidden />
+    <input type="file" id="fGal" accept="image/*" multiple hidden />
+
+    <section class="card" id="mcard" hidden>
+      <h3>Grade da câmara</h3>
+      <p class="tip" style="margin:0 0 14px">Confira se o quadrado branco está nos <b>4 cantos da grade inteira</b> (os 9 quadrados grandes). Se não estiver, arraste as bolinhas brancas e toque em recontar. Toque num quadrante para ver e corrigir as células dele.</p>
+      <button class="btn pri" id="bRecontar" style="width:100%"><svg class="i"><use href="#i-search"/></svg>Recontar os 4 quadrantes</button>
+    </section>
+
+    <section class="card" id="qcard" hidden>
+      <h3>Bordas que contam neste quadrante</h3>
+      <div class="seg" id="bordas">
+        <button data-b="cd">Cima + Direita</button>
+        <button data-b="ce">Cima + Esquerda</button>
+        <button data-b="bd">Baixo + Direita</button>
+        <button data-b="be">Baixo + Esquerda</button>
+        <button data-b="todas">Todas</button>
+        <button data-b="nenhuma">Nenhuma</button>
+      </div>
+      <div class="legend">
+        <span><i class="ring" style="border-color:var(--viva)"></i>viva (conta)</span>
+        <span><i class="ring" style="border-color:var(--morta);background:rgba(255,79,163,.25)"></i>morta (conta)</span>
+        <span><i class="ring" style="border-color:#9aa7b2;border-style:dashed"></i>não entra</span>
+        <span><i style="width:16px;height:3px;background:var(--viva);display:inline-block;border-radius:2px"></i>borda conta</span>
+        <span><i style="width:16px;height:0;border-top:3px dashed var(--borda);display:inline-block"></i>não conta</span>
+      </div>
+      <p class="tip" style="margin:14px 0 0">
+        <b>Toque numa célula</b> para trocar: viva → morta → remover. <b>Toque no vazio</b> para adicionar uma que eu não vi.
+        <b>Arraste as bolinhas brancas</b> para encaixar o quadrado nas linhas da câmara. Pinça ou +/− para dar zoom.
+      </p>
+    </section>
   </div>
 
-  <div class="actions" id="acts">
-    <button class="btn pri" id="bCam">📷 Tirar foto</button>
-    <button class="btn sec" id="bGal">🖼️ Galeria</button>
-    <button class="btn sec" id="bUndo" title="Desfazer" disabled>↶</button>
+  <div class="gB2">
+    <section class="card" id="ajCard" hidden>
+      <details id="aj">
+        <summary>Ajustes da detecção</summary>
+        <div class="sl">
+          <div class="top"><span>Tamanho da célula</span><b id="rLab">auto</b></div>
+          <input type="range" id="rSl" min="2" max="40" step="0.5" />
+          <div class="hint">Comece no automático. Se ele juntar duas células numa só, diminua; se achar pedaços, aumente. <a href="#" id="rAuto">voltar ao auto</a></div>
+        </div>
+        <div class="sl">
+          <div class="top"><span>Sensibilidade</span><b id="sLab">5</b></div>
+          <input type="range" id="sSl" min="1" max="10" step="0.5" value="5" />
+          <div class="hint">Mais alta acha células mais apagadas, mas também pega sujeira.</div>
+        </div>
+        <div class="sl">
+          <label class="chk"><input type="checkbox" id="dChk" /> Marcar mortas automaticamente (azul de tripan)</label>
+          <div class="top" style="margin-top:12px"><span>Rigor para "morta"</span><b id="dLab">2</b></div>
+          <input type="range" id="dSl" min="0.5" max="6" step="0.25" value="2" />
+          <div class="hint">Células mais escuras/azuladas por dentro que o fundo viram mortas. Valor maior = só as bem escuras.</div>
+        </div>
+      </details>
+    </section>
+
+    <div class="sh"><span class="n">4</span>Resultado</div>
+    <section class="card" id="res">
+      <div class="big">
+        <div class="stat hero"><div class="eb">Concentração</div><div class="v" id="rConc">—</div><div class="l" id="rConcL">células viáveis/mL</div></div>
+        <div class="stat"><div class="v" id="rViva">0</div><div class="l"><i class="dt" style="background:var(--viva)"></i>vivas (total)</div></div>
+        <div class="stat"><div class="v" id="rMorta">0</div><div class="l"><i class="dt" style="background:var(--morta)"></i>mortas (total)</div></div>
+        <div class="stat"><div class="v" id="rMedia">—</div><div class="l">média de vivas / quadrante</div></div>
+        <div class="stat via">
+          <div><div class="v" id="rVia">—</div><div class="l">viabilidade</div></div>
+          <svg class="rng" viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15.9155"/><circle id="rViaBar" cx="18" cy="18" r="15.9155" stroke-dasharray="0 100"/></svg>
+        </div>
+      </div>
+      <table id="tab"><thead><tr><th>Quadrante</th><th>Vivas</th><th>Mortas</th><th>Total</th></tr></thead><tbody></tbody></table>
+      <div class="formula" id="form"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn pri" id="bShare" style="flex:1"><svg class="i"><use href="#i-share"/></svg>Compartilhar</button>
+        <button class="btn sec" id="bCopy" style="flex:1"><svg class="i"><use href="#i-copy"/></svg>Copiar</button>
+      </div>
+      <div id="saveBox" hidden>
+        <div class="divider"></div>
+        <h3>Guardar no histórico</h3>
+        <label class="f">Título<input id="sTit" type="text" placeholder="ex.: HeLa passagem 12 · poço A" maxlength="120" /></label>
+        <label class="f" style="margin-top:12px">Notas<textarea id="sNotas" rows="3" placeholder="Condições, lote, observações…"></textarea></label>
+        <button class="btn pri" id="bSalvar" style="width:100%;margin-top:12px"><svg class="i"><use href="#i-save"/></svg>Salvar contagem</button>
+      </div>
+      <p class="tip" id="saveHint" style="margin:16px 0 0;text-align:center"><svg class="i s"><use href="#i-lock"/></svg><a href="#" id="lnkEntrar">Entre na sua conta</a> para salvar fotos, notas e histórico.</p>
+      <button class="btn ghost" id="bNew" style="width:100%;margin-top:10px"><svg class="i"><use href="#i-reset"/></svg>Nova contagem</button>
+    </section>
+
+    <section class="card" id="histCard" hidden>
+      <div class="hHead"><h3>Histórico</h3><div class="srch"><svg class="i"><use href="#i-search"/></svg><input id="hBusca" type="search" placeholder="Buscar contagem" /></div></div>
+      <div id="histList"></div>
+    </section>
+
+    <p class="foot"><svg class="i s"><use href="#i-shield"/></svg>As fotos são analisadas no próprio aparelho e não saem dele.<br>
+    Exemplos (Wikimedia Commons): “Neubauer improved with cells”, Alcibiades, domínio público · “Manual RBCs counting zone of Neubauer Chamber”, Ajay Kumar Chaurasiya, CC BY-SA 4.0.</p>
   </div>
-  <input type="file" id="fCam" accept="image/*" capture="environment" hidden />
-  <input type="file" id="fGal" accept="image/*" multiple hidden />
-
-  <section class="card" id="mcard" hidden>
-    <h3>Grade da câmara</h3>
-    <p class="tip" style="margin:0 0 12px">Confira se o quadrado branco está nos <b>4 cantos da grade inteira</b> (os 9 quadrados grandes). Se não estiver, arraste as bolinhas brancas e toque em recontar. Toque num quadrante para ver e corrigir as células dele.</p>
-    <button class="btn pri" id="bRecontar" style="width:100%">🔍 Recontar os 4 quadrantes</button>
-  </section>
-
-  <section class="card" id="qcard" hidden>
-    <h3>Bordas que contam neste quadrante</h3>
-    <div class="seg" id="bordas">
-      <button data-b="cd">Cima + Direita</button>
-      <button data-b="ce">Cima + Esquerda</button>
-      <button data-b="bd">Baixo + Direita</button>
-      <button data-b="be">Baixo + Esquerda</button>
-      <button data-b="todas">Todas</button>
-      <button data-b="nenhuma">Nenhuma</button>
-    </div>
-    <div class="legend">
-      <span><i class="ring" style="border-color:var(--viva)"></i>viva (conta)</span>
-      <span><i class="ring" style="border-color:var(--morta);background:rgba(255,79,163,.25)"></i>morta (conta)</span>
-      <span><i class="ring" style="border-color:#9aa7b2;border-style:dashed"></i>não entra</span>
-      <span><i style="width:16px;height:3px;background:var(--viva);display:inline-block;border-radius:2px"></i>borda conta</span>
-      <span><i style="width:16px;height:0;border-top:3px dashed var(--borda);display:inline-block"></i>não conta</span>
-    </div>
-    <p class="tip" style="margin:12px 0 0">
-      <b>Toque numa célula</b> para trocar: viva → morta → remover. <b>Toque no vazio</b> para adicionar uma que eu não vi.
-      <b>Arraste as bolinhas brancas</b> para encaixar o quadrado nas linhas da câmara. Pinça ou +/− para dar zoom.
-    </p>
-  </section>
-
-  <section class="card" id="ajCard" hidden>
-    <details id="aj">
-      <summary>Ajustes da detecção</summary>
-      <div class="sl">
-        <div class="top"><span>Tamanho da célula</span><b id="rLab">auto</b></div>
-        <input type="range" id="rSl" min="2" max="40" step="0.5" />
-        <div class="hint">Comece no automático. Se ele juntar duas células numa só, diminua; se achar pedaços, aumente. <a href="#" id="rAuto">voltar ao auto</a></div>
-      </div>
-      <div class="sl">
-        <div class="top"><span>Sensibilidade</span><b id="sLab">5</b></div>
-        <input type="range" id="sSl" min="1" max="10" step="0.5" value="5" />
-        <div class="hint">Mais alta acha células mais apagadas, mas também pega sujeira.</div>
-      </div>
-      <div class="sl">
-        <label class="chk"><input type="checkbox" id="dChk" /> Marcar mortas automaticamente (azul de tripan)</label>
-        <div class="top" style="margin-top:10px"><span>Rigor para "morta"</span><b id="dLab">2</b></div>
-        <input type="range" id="dSl" min="0.5" max="6" step="0.25" value="2" />
-        <div class="hint">Células mais escuras/azuladas por dentro que o fundo viram mortas. Valor maior = só as bem escuras.</div>
-      </div>
-    </details>
-  </section>
-
-  <section class="card" id="res">
-    <h3>Resultado</h3>
-    <div class="big">
-      <div class="stat hero"><div class="v" id="rConc">—</div><div class="l" id="rConcL">células viáveis/mL</div></div>
-      <div class="stat"><div class="v" id="rViva">0</div><div class="l">vivas (total)</div></div>
-      <div class="stat"><div class="v" id="rMorta">0</div><div class="l">mortas (total)</div></div>
-      <div class="stat"><div class="v" id="rMedia">—</div><div class="l">média de vivas/quadrante</div></div>
-      <div class="stat"><div class="v" id="rVia">—</div><div class="l">viabilidade</div><div class="via"><i id="rViaBar" style="width:0"></i></div></div>
-    </div>
-    <table id="tab"><thead><tr><th>Quadrante</th><th>Vivas</th><th>Mortas</th><th>Total</th></tr></thead><tbody></tbody></table>
-    <div class="formula" id="form"></div>
-    <div class="row" style="margin-top:12px">
-      <button class="btn pri" id="bShare" style="flex:1">📤 Compartilhar</button>
-      <button class="btn sec" id="bCopy" style="flex:1">📋 Copiar</button>
-    </div>
-    <div id="saveBox" hidden>
-      <div style="height:1px;background:var(--line);margin:16px 0 14px"></div>
-      <h3>Guardar no histórico</h3>
-      <label class="f">Título<input id="sTit" type="text" placeholder="ex.: HeLa passagem 12 · poço A" maxlength="120" /></label>
-      <label class="f" style="margin-top:10px">Notas<textarea id="sNotas" rows="3" placeholder="Condições, lote, observações…"></textarea></label>
-      <button class="btn pri" id="bSalvar" style="width:100%;margin-top:10px">💾 Salvar contagem</button>
-    </div>
-    <p class="tip" id="saveHint" style="margin:14px 0 0;text-align:center">🔒 <a href="#" id="lnkEntrar">Entre na sua conta</a> para salvar fotos, notas e histórico.</p>
-    <button class="btn ghost" id="bNew" style="width:100%;margin-top:8px">↺ Nova contagem</button>
-  </section>
-
-  <section class="card" id="histCard" hidden>
-    <div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">Histórico</h3><input id="hBusca" type="search" placeholder="Buscar…" style="max-width:55%;padding:7px 10px;font-size:14px" /></div>
-    <div id="histList"></div>
-  </section>
-
-  <p class="tip" style="text-align:center;font-size:12px">As fotos são analisadas no próprio aparelho e não são enviadas para lugar nenhum.<br>
-  Fotos de exemplo (Wikimedia Commons): “Neubauer improved with cells”, Alcibiades, domínio público · “Manual RBCs counting zone of Neubauer Chamber”, Ajay Kumar Chaurasiya, CC BY-SA 4.0.</p>
 </div>
 <div class="toast" id="toast"></div>
 <div class="sheetBg" id="sheetBg" hidden>
   <div class="sheet" role="dialog" aria-modal="true">
-    <button class="x" id="sheetX" aria-label="Fechar">✕</button>
+    <button class="x" id="sheetX" aria-label="Fechar"><svg class="i s"><use href="#i-x"/></svg></button>
     <div id="vLogin">
+      <svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><use href="#i-mark"/></svg>
       <h2>Entrar</h2>
-      <p class="tip">Acesso só para pessoas convidadas. Cada perfil vê apenas as próprias contagens.</p>
+      <p class="tip" style="margin:0 0 14px">Acesso só para pessoas convidadas. Cada perfil vê apenas as próprias contagens.</p>
       <label class="f">E-mail<input id="lEmail" type="email" autocomplete="username" inputmode="email" /></label>
-      <label class="f" style="margin-top:10px">Senha<input id="lSenha" type="password" autocomplete="current-password" /></label>
-      <button class="btn pri" id="bLogin" style="width:100%;margin-top:14px">Entrar</button>
-      <p class="tip" id="lErro" style="color:#c2334d;min-height:1em"></p>
+      <label class="f" style="margin-top:12px">Senha<input id="lSenha" type="password" autocomplete="current-password" /></label>
+      <button class="btn pri" id="bLogin" style="width:100%;margin-top:16px">Entrar</button>
+      <p class="tip err" id="lErro"></p>
     </div>
     <div id="vPerfil" hidden>
+      <svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><use href="#i-mark"/></svg>
       <h2>Minha conta</h2>
-      <p class="tip" id="pEmail"></p>
+      <p class="tip" id="pEmail" style="margin:0 0 14px"></p>
       <label class="f">Seu nome<input id="pNome" type="text" maxlength="60" /></label>
-      <label class="f" style="margin-top:10px">Nova senha (opcional)<input id="pSenha" type="password" autocomplete="new-password" placeholder="mínimo 6 caracteres" /></label>
-      <button class="btn pri" id="bPerfil" style="width:100%;margin-top:14px">Salvar</button>
+      <label class="f" style="margin-top:12px">Nova senha (opcional)<input id="pSenha" type="password" autocomplete="new-password" placeholder="mínimo 6 caracteres" /></label>
+      <button class="btn pri" id="bPerfil" style="width:100%;margin-top:16px">Salvar</button>
       <button class="btn ghost" id="bSair" style="width:100%;margin-top:8px">Sair da conta</button>
-      <p class="tip" id="pStats" style="margin-top:12px"></p>
+      <p class="tip" id="pStats" style="margin-top:14px"></p>
     </div>
   </div>
 </div>
 
 <script>
 'use strict';
+const ic = (n, c = 'i s') => `<svg class="${c}"><use href="#i-${n}"/></svg>`;
 /* ===================== Processamento de imagem ===================== */
 const MAXSIDE = 1100;
 const clampi = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -585,12 +727,12 @@ function renderTabs() {
   const t = $('tabs'); t.innerHTML = '';
   if (S.modo === 'camara') {
     const b = document.createElement('button'); b.className = 'tab' + (S.cur === -1 ? ' on' : '');
-    b.innerHTML = `🔬 Câmara ${S.master.has ? '<span class="ok"></span>' : '<small>📷</small>'}`;
+    b.innerHTML = `${ic('microscope')}Câmara ${S.master.has ? '<span class="ok"></span>' : '<small>sem foto</small>'}`;
     b.onclick = () => { S.cur = -1; refreshAll(true); }; t.appendChild(b);
   }
   S.quads.forEach((q, i) => {
     const b = document.createElement('button'); b.className = 'tab' + (i === S.cur ? ' on' : '');
-    b.innerHTML = q.has ? `<span class="ok"></span>Q${i + 1} <small>${q.nV}${q.nM ? ' · ' + q.nM + '✝' : ''}</small>` : `Q${i + 1} <small>${S.modo === 'camara' ? '—' : '📷'}</small>`;
+    b.innerHTML = q.has ? `<span class="ok"></span>Q${i + 1} <small>${q.nV}${q.nM ? `<i class="dm">${q.nM}</i>` : ''}</small>` : `Q${i + 1} <small>${S.modo === 'camara' ? '—' : 'sem foto'}</small>`;
     b.onclick = () => { if (S.modo === 'camara' && !q.has) return toast('Fotografe a câmara primeiro'); S.cur = i; refreshAll(true); };
     t.appendChild(b);
   });
@@ -628,8 +770,8 @@ function refreshPanel() {
   $('qcard').hidden = $('ajCard').hidden = !Q.has || M;
   $('mcard').hidden = !M || !Q.has;
   $('bUndo').disabled = !Q.has || !Q.edits.length;
-  $('bCam').innerHTML = M ? (Q.has ? '📷 Nova foto' : '📷 Fotografar câmara') : (Q.has ? '📷 Refazer foto' : '📷 Tirar foto');
-  if (S.modo === 'camara' && !M) $('bCam').innerHTML = '🔬 Ver câmara';
+  $('bCam').innerHTML = ic('camera', 'i') + (M ? (Q.has ? 'Nova foto' : 'Fotografar câmara') : (Q.has ? 'Refazer foto' : 'Tirar foto'));
+  if (S.modo === 'camara' && !M) $('bCam').innerHTML = ic('microscope', 'i') + 'Ver câmara';
   if (S.modo === 'digitar') { $('qcard').hidden = $('ajCard').hidden = $('mcard').hidden = true; }
   if (!Q.has) return;
   if (M) { const R = results(); $('hV').textContent = R.V; $('hM').textContent = R.M; return; }
@@ -664,7 +806,7 @@ function renderResults() {
   $('rViva').textContent = fmtN(R.V); $('rMorta').textContent = fmtN(R.M);
   $('rMedia').textContent = R.done.length ? fmtN(R.media, 1) : '—';
   $('rVia').textContent = R.V + R.M ? fmtN(R.via, 1) + '%' : '—';
-  $('rViaBar').style.width = (R.V + R.M ? R.via : 0) + '%';
+  $('rViaBar').setAttribute('stroke-dasharray', (R.V + R.M ? R.via : 0).toFixed(1) + ' 100');
   const tb = $('tab').querySelector('tbody'); tb.innerHTML = '';
   S.quads.forEach((q, i) => {
     const tr = document.createElement('tr');
@@ -724,7 +866,7 @@ async function loadInto(i, src, quad, saved) {
       applyEdits(Q);
     } else detect(Q);
     Q.ms = Math.round(performance.now() - t0);
-  } catch (e) { console.error(e); toast('Não consegui abrir essa imagem 😕'); }
+  } catch (e) { console.error(e); toast('Não consegui abrir essa imagem'); }
   busy.classList.remove('on');
 }
 // tenta achar o quadrado grande procurando as linhas da grade mais fortes (projeções)
@@ -777,7 +919,7 @@ async function loadMaster(src, gridQuad) {
       M.quad = q ? q.map(([x, y]) => [x / s, y / s]) : [[cx - side / 2, cy - side / 2], [cx + side / 2, cy - side / 2], [cx + side / 2, cy + side / 2], [cx - side / 2, cy + side / 2]];
       M.achou = !!q;
     }
-  } catch (e) { console.error(e); toast('Não consegui abrir essa imagem 😕'); }
+  } catch (e) { console.error(e); toast('Não consegui abrir essa imagem'); }
   busy.classList.remove('on');
 }
 function recorte(k) { // recorta o quadrante k da foto inteira, com folga, em boa resolução
@@ -851,7 +993,7 @@ function draw() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint()
 function paint() {
   const Q = cur();
   ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
-  ctx.fillStyle = '#0e1a24'; ctx.fillRect(0, 0, V.cw, V.ch);
+  ctx.fillStyle = '#0a2530'; ctx.fillRect(0, 0, V.cw, V.ch);
   if (!Q || !Q.has) return;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(Q.img, V.tx, V.ty, Q.W * V.s, Q.H * V.s);
@@ -878,7 +1020,7 @@ function paint() {
   }
   for (const [x, y] of P) {
     ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = '#1f8a70'; ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#0a8576'; ctx.stroke();
   }
 }
 function paintMaster(M, P) {
@@ -903,7 +1045,7 @@ function paintMaster(M, P) {
   ctx.beginPath(); ctx.moveTo(...P[0]); for (let i = 1; i < 4; i++) ctx.lineTo(...P[i]); ctx.closePath(); ctx.stroke();
   for (const [x, y] of P) {
     ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = '#1f8a70'; ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#0a8576'; ctx.stroke();
   }
 }
 function zoomAt(f, cx, cy) {
@@ -976,7 +1118,7 @@ async function onFiles(files) {
   if (S.modo === 'camara') {
     await loadMaster(files[0]); S.cur = -1; refreshAll(true);
     await contarCamara();
-    toast(S.master.achou ? 'Grade encontrada e 4 quadrantes contados ✔' : 'Não achei a grade sozinho: arraste as bolinhas brancas até os cantos dela');
+    toast(S.master.achou ? 'Grade encontrada e 4 quadrantes contados' : 'Não achei a grade sozinho: arraste as bolinhas brancas até os cantos dela');
     if (!S.master.achou) S.master.sujo = true;
     refreshAll(false); return;
   }
@@ -996,7 +1138,7 @@ document.querySelectorAll('#bordas button').forEach(b => b.onclick = () => { con
 $('zin').onclick = () => zoomAt(1.4, V.cw / 2, V.ch / 2);
 $('zout').onclick = () => zoomAt(1 / 1.4, V.cw / 2, V.ch / 2);
 $('zfit').onclick = () => { fitView(); draw(); };
-$('bRecontar').onclick = async () => { await contarCamara(); toast('4 quadrantes recontados ✔'); };
+$('bRecontar').onclick = async () => { await contarCamara(); toast('4 quadrantes recontados'); };
 document.querySelectorAll('#modo button').forEach(b => b.onclick = () => {
   const m = b.dataset.m; if (m === S.modo) return;
   const tem = S.quads.some(q => q.has) || S.master.has;
@@ -1013,7 +1155,7 @@ $('dChk').onchange = (e) => { const Q = cur(); Q.deadAuto = e.target.checked; re
 $('dSl').oninput = (e) => { const Q = cur(); Q.deadThr = +e.target.value; $('dLab').textContent = Q.deadThr; redetect(); };
 $('nq').onchange = () => { renderDig.force = true; savePrefs(); refreshAll(true); };
 $('dil').oninput = $('vol').oninput = () => { savePrefs(); renderResults(); };
-$('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(resultText()); toast('Resultado copiado ✔'); } catch { toast('Não deu para copiar'); } };
+$('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(resultText()); toast('Resultado copiado'); } catch { toast('Não deu para copiar'); } };
 $('bShare').onclick = async () => { const t = resultText(); if (navigator.share) { try { await navigator.share({ title: 'Contagem de células', text: t }); } catch {} } else { try { await navigator.clipboard.writeText(t); toast('Copiado (compartilhar não disponível aqui)'); } catch {} } };
 $('bNew').onclick = () => { if ((S.quads.some(q => q.has) || S.master.has) && !confirm('Apagar e começar uma contagem nova?')) return; S.quads = []; S.master = { has: false, isMaster: true, cells: [], edits: [] }; S.cur = S.modo === 'camara' ? -1 : 0; renderDig.force = true; if (window.aoNovaContagem) aoNovaContagem(); refreshAll(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 addEventListener('resize', () => { sizeCanvas(); fitView(); draw(); });
@@ -1054,7 +1196,7 @@ $('bLogin').onclick = async () => {
   const { error } = await sb.auth.signInWithPassword({ email, password });
   $('bLogin').disabled = false;
   if (error) { $('lErro').textContent = /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : error.message; return; }
-  fechar(); toast('Bem-vinda! 👋');
+  fechar(); toast('Bem-vinda!');
 };
 $('lSenha').onkeydown = (e) => { if (e.key === 'Enter') $('bLogin').click(); };
 $('bSair').onclick = async () => { await sb.auth.signOut(); fechar(); toast('Você saiu da conta'); };
@@ -1066,15 +1208,15 @@ $('bPerfil').onclick = async () => {
   const r2 = senha ? await sb.auth.updateUser({ password: senha }) : {};
   $('bPerfil').disabled = false;
   if (r1.error || r2.error) return toast('Não deu para salvar: ' + (r1.error || r2.error).message);
-  perfil = { ...perfil, nome }; pintarConta(); fechar(); toast(senha ? 'Nome e senha atualizados ✔' : 'Perfil salvo ✔');
+  perfil = { ...perfil, nome }; pintarConta(); fechar(); toast(senha ? 'Nome e senha atualizados' : 'Perfil salvo');
 };
 
 function pintarConta() {
   $('bConta').classList.toggle('on', !!user);
-  $('acctIco').textContent = user ? '🧪' : '👤';
+  $('acctIco').innerHTML = ic(user ? 'flask' : 'user');
   $('acctNome').textContent = user ? (perfil?.nome || user.email.split('@')[0]) : 'Entrar';
   $('saveBox').hidden = !user; $('saveHint').hidden = !!user || !sb; $('histCard').hidden = !user;
-  $('bSalvar').textContent = N.contagemId ? '💾 Atualizar contagem' : '💾 Salvar contagem';
+  $('bSalvar').innerHTML = ic('save', 'i') + (N.contagemId ? 'Atualizar contagem' : 'Salvar contagem');
   $('avisoEdit').hidden = !N.contagemId; $('avisoTit').textContent = N.titulo || 'contagem salva';
 }
 async function aoEntrar(u) {
@@ -1109,7 +1251,7 @@ function desenharLista() {
   if (!L.length) { el.innerHTML = `<p class="tip" style="text-align:center;padding:14px 0">${lista.length ? 'Nada encontrado.' : 'Nenhuma contagem salva ainda. Faça uma contagem e toque em “Salvar”.'}</p>`; return; }
   for (const c of L) {
     const d = document.createElement('div'); d.className = 'hItem';
-    d.innerHTML = `<div class="th"></div><div class="tx"><div class="t1"></div><div class="t2"></div><div class="t3"></div></div><button class="del" title="Apagar">🗑️</button>`;
+    d.innerHTML = `<div class="th"></div><div class="tx"><div class="t1"></div><div class="t2"></div><div class="t3"></div></div><button class="del" title="Apagar" aria-label="Apagar">${ic('trash', 'i')}</button>`;
     if (c._thumb) d.querySelector('.th').style.backgroundImage = `url("${c._thumb}")`;
     d.querySelector('.t1').textContent = c.titulo || 'Contagem sem título';
     d.querySelector('.t2').textContent = `${fmtData(c.criado_em)} · ${sci(+c.concentracao || 0)}/mL · ${c.viabilidade != null ? fmtN(+c.viabilidade, 1) + '% viáveis' : ''}`;
@@ -1187,7 +1329,7 @@ $('bSalvar').onclick = async () => {
     const Q0 = S.quads.find(q => q.img) || { sens: S.pref.sens, deadAuto: S.pref.deadAuto, deadThr: S.pref.deadThr };
     await sb.from('perfis').update({ prefs: { sens: Q0.sens, deadAuto: Q0.deadAuto, deadThr: Q0.deadThr, dil: R.dil } }).eq('id', user.id);
     N.contagemId = id; N.titulo = row.titulo || '';
-    toast(antigas.length ? 'Contagem atualizada ✔' : 'Contagem salva no histórico ✔');
+    toast(antigas.length ? 'Contagem atualizada' : 'Contagem salva no histórico');
     carregarLista();
   } catch (e) { console.error(e); toast('Não deu para salvar: ' + (e.message || e)); }
   b.disabled = false; pintarConta();
