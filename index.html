@@ -90,6 +90,27 @@
   .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
   .tip{font-size:13px;color:var(--mut);line-height:1.5}
   .tip b{color:var(--ink)}
+  input[type=text],input[type=email],input[type=password],input[type=search],textarea{font:inherit;font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fbfcfd;color:var(--ink);width:100%;min-width:0;resize:vertical}
+  input[type=text]:focus,input[type=email]:focus,input[type=password]:focus,textarea:focus,input[type=search]:focus{outline:none;border-color:var(--pri)}
+  .acct{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px 6px 8px;font:inherit;font-weight:700;font-size:13px;color:var(--ink);cursor:pointer;max-width:42%}
+  .acct #acctNome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .acct.on{background:#e6f5f0;border-color:#bfe5d8;color:var(--pri2)}
+  .aviso{background:#fff6dd;border:1px solid #f1dd9c;color:#6b5512;border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:10px;display:flex;gap:6px;align-items:center}
+  .aviso button{margin-left:auto;border:0;background:transparent;color:#6b5512;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+  .sheetBg{position:fixed;inset:0;background:rgba(8,16,24,.5);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+  .sheet{position:relative;background:var(--card);width:100%;max-width:460px;border-radius:20px 20px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2);animation:up .22s ease-out}
+  @media (min-width:600px){ .sheetBg{align-items:center} .sheet{border-radius:20px} }
+  @keyframes up{from{transform:translateY(40px);opacity:0}}
+  .sheet h2{margin:0 0 6px;font-size:20px}
+  .sheet .x{position:absolute;right:12px;top:12px;border:0;background:#eef2f5;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:14px}
+  .hItem{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+  .hItem:last-child{border-bottom:0}
+  .hItem .th{width:54px;height:54px;border-radius:10px;background:#dfe6eb center/cover;flex:none}
+  .hItem .tx{flex:1;min-width:0}
+  .hItem .t1{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hItem .t2{font-size:12.5px;color:var(--mut);margin-top:2px}
+  .hItem .t3{font-size:12.5px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:italic}
+  .hItem .del{border:0;background:transparent;font-size:17px;cursor:pointer;padding:8px;color:#b04a5c}
   @media (max-width:420px){ .setup{grid-template-columns:1fr 1fr} .setup label:last-child{grid-column:1/-1} .stat .v{font-size:22px} }
 </style>
 </head>
@@ -103,8 +124,10 @@
       <circle cx="26" cy="26" r="4" fill="none" stroke="#22c77a" stroke-width="2.2"/>
       <circle cx="27" cy="15" r="3.3" fill="rgba(255,79,163,.3)" stroke="#ff4fa3" stroke-width="2"/>
     </svg>
-    <div><h1>Contador de Células</h1><p>Câmara de Neubauer · foto → contagem → células/mL</p></div>
+    <div style="flex:1;min-width:0"><h1>Contador de Células</h1><p>Câmara de Neubauer · foto → contagem → células/mL</p></div>
+    <button class="acct" id="bConta" title="Minha conta"><span id="acctIco">👤</span><span id="acctNome">Entrar</span></button>
   </header>
+  <div class="aviso" id="avisoEdit" hidden>✏️ Editando: <b id="avisoTit"></b> <button id="bSairEdit">fechar</button></div>
 
   <section class="card setup">
     <label class="f">Quadrantes
@@ -213,13 +236,48 @@
       <button class="btn pri" id="bShare" style="flex:1">📤 Compartilhar</button>
       <button class="btn sec" id="bCopy" style="flex:1">📋 Copiar</button>
     </div>
+    <div id="saveBox" hidden>
+      <div style="height:1px;background:var(--line);margin:16px 0 14px"></div>
+      <h3>Guardar no histórico</h3>
+      <label class="f">Título<input id="sTit" type="text" placeholder="ex.: HeLa passagem 12 · poço A" maxlength="120" /></label>
+      <label class="f" style="margin-top:10px">Notas<textarea id="sNotas" rows="3" placeholder="Condições, lote, observações…"></textarea></label>
+      <button class="btn pri" id="bSalvar" style="width:100%;margin-top:10px">💾 Salvar contagem</button>
+    </div>
+    <p class="tip" id="saveHint" style="margin:14px 0 0;text-align:center">🔒 <a href="#" id="lnkEntrar">Entre na sua conta</a> para salvar fotos, notas e histórico.</p>
     <button class="btn ghost" id="bNew" style="width:100%;margin-top:8px">↺ Nova contagem</button>
+  </section>
+
+  <section class="card" id="histCard" hidden>
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">Histórico</h3><input id="hBusca" type="search" placeholder="Buscar…" style="max-width:55%;padding:7px 10px;font-size:14px" /></div>
+    <div id="histList"></div>
   </section>
 
   <p class="tip" style="text-align:center;font-size:12px">As fotos são analisadas no próprio aparelho e não são enviadas para lugar nenhum.<br>
   Fotos de exemplo (Wikimedia Commons): “Neubauer improved with cells”, Alcibiades, domínio público · “Manual RBCs counting zone of Neubauer Chamber”, Ajay Kumar Chaurasiya, CC BY-SA 4.0.</p>
 </div>
 <div class="toast" id="toast"></div>
+<div class="sheetBg" id="sheetBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true">
+    <button class="x" id="sheetX" aria-label="Fechar">✕</button>
+    <div id="vLogin">
+      <h2>Entrar</h2>
+      <p class="tip">Acesso só para pessoas convidadas. Cada perfil vê apenas as próprias contagens.</p>
+      <label class="f">E-mail<input id="lEmail" type="email" autocomplete="username" inputmode="email" /></label>
+      <label class="f" style="margin-top:10px">Senha<input id="lSenha" type="password" autocomplete="current-password" /></label>
+      <button class="btn pri" id="bLogin" style="width:100%;margin-top:14px">Entrar</button>
+      <p class="tip" id="lErro" style="color:#c2334d;min-height:1em"></p>
+    </div>
+    <div id="vPerfil" hidden>
+      <h2>Minha conta</h2>
+      <p class="tip" id="pEmail"></p>
+      <label class="f">Seu nome<input id="pNome" type="text" maxlength="60" /></label>
+      <label class="f" style="margin-top:10px">Nova senha (opcional)<input id="pSenha" type="password" autocomplete="new-password" placeholder="mínimo 6 caracteres" /></label>
+      <button class="btn pri" id="bPerfil" style="width:100%;margin-top:14px">Salvar</button>
+      <button class="btn ghost" id="bSair" style="width:100%;margin-top:8px">Sair da conta</button>
+      <p class="tip" id="pStats" style="margin-top:12px"></p>
+    </div>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -413,6 +471,7 @@ function detect(Q) {
   }
   if (Q.deadAuto) for (const c of cells) c.dead = deadScore(Q, c) > Q.deadThr;
   Q.autoCells = cells;
+  Q.origAuto = cells.map(c => ({ x: Math.round(c.x * 10) / 10, y: Math.round(c.y * 10) / 10, r: Math.round(c.r * 10) / 10, morta: c.dead }));
   applyEdits(Q);
 }
 function deadScore(Q, c) {
@@ -571,7 +630,7 @@ async function fileToCanvas(src) {
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
   return c;
 }
-async function loadInto(i, src, quad) {
+async function loadInto(i, src, quad, saved) {
   const busy = $('busy'); busy.classList.add('on');
   await new Promise(r => setTimeout(r, 30));
   try {
@@ -581,7 +640,16 @@ async function loadInto(i, src, quad) {
     const ix = c.width * 0.06, iy = c.height * 0.06;
     Q.quad = quad || [[ix, iy], [c.width - ix, iy], [c.width - ix, c.height - iy], [ix, c.height - iy]];
     if (!quad) autoQuad(Q);
-    const t0 = performance.now(); prepare(Q); detect(Q); Q.ms = Math.round(performance.now() - t0);
+    const t0 = performance.now(); prepare(Q);
+    if (saved) { // reabrindo do histórico: usa as células já corrigidas
+      const pr = saved.parametros || {};
+      if (saved.bordas) Q.bordas = saved.bordas;
+      if (pr.sens) Q.sens = pr.sens; Q.rUser = pr.rUser || null; Q.deadAuto = !!pr.deadAuto; if (pr.deadThr) Q.deadThr = pr.deadThr;
+      Q.autoCells = (saved.celulas || []).map(c => ({ x: c.x, y: c.y, r: c.r, dead: !!c.morta, manual: !!c.manual }));
+      Q.origAuto = saved.auto_celulas || [];
+      applyEdits(Q);
+    } else detect(Q);
+    Q.ms = Math.round(performance.now() - t0);
   } catch (e) { console.error(e); toast('Não consegui abrir essa imagem 😕'); }
   busy.classList.remove('on');
 }
@@ -784,7 +852,7 @@ $('nq').onchange = () => { savePrefs(); refreshAll(true); };
 $('dil').oninput = $('vol').oninput = () => { savePrefs(); renderResults(); };
 $('bCopy').onclick = async () => { try { await navigator.clipboard.writeText(resultText()); toast('Resultado copiado ✔'); } catch { toast('Não deu para copiar'); } };
 $('bShare').onclick = async () => { const t = resultText(); if (navigator.share) { try { await navigator.share({ title: 'Contagem de células', text: t }); } catch {} } else { try { await navigator.clipboard.writeText(t); toast('Copiado (compartilhar não disponível aqui)'); } catch {} } };
-$('bNew').onclick = () => { if (S.quads.some(q => q.has) && !confirm('Apagar as fotos e começar uma contagem nova?')) return; S.quads = []; S.cur = 0; refreshAll(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+$('bNew').onclick = () => { if (S.quads.some(q => q.has) && !confirm('Apagar as fotos e começar uma contagem nova?')) return; S.quads = []; S.cur = 0; if (window.aoNovaContagem) aoNovaContagem(); refreshAll(true); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 addEventListener('resize', () => { sizeCanvas(); fitView(); draw(); });
 
 /* ===================== Início ===================== */
@@ -796,6 +864,165 @@ loadPrefs(); sizeCanvas(); refreshAll(true);
   if (t) { const L = t.split(','); $('nq').value = Math.max(L.length, 1); ensureQuads(); for (let i = 0; i < L.length; i++) await loadInto(i, L[i]); S.cur = +(u.get('q') || 0); if (u.get('zoom')) { refreshAll(true); zoomAt(+u.get('zoom'), V.cw / 2, V.ch / 2); }
     refreshAll(!u.get('zoom')); console.log('teste: ' + S.quads.map((q, i) => `Q${i + 1} r=${q.rAuto} vivas=${q.nV} mortas=${q.nM} detectadas=${q.cells && q.cells.length} ${q.ms}ms`).join(' | ')); }
 })();
+</script>
+<script type="module">
+/* ===================== Nuvem (Supabase): login, histórico, notas ===================== */
+const SUPA_URL = 'https://yvygnxsvwizzqmyxnfcc.supabase.co';
+const SUPA_KEY = 'sb_publishable__6eP6rg1mRoZiMLWhvepaA_TBg_9h2Y'; // chave pública (protegida pelas regras do banco)
+let sb = null, user = null, perfil = null, lista = [];
+const N = { contagemId: null, titulo: '' };
+try {
+  const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.49.4');
+  sb = createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+} catch (e) { console.warn('Sem conexão com a nuvem: o app funciona só localmente.', e.message); }
+
+const abrir = (v) => { $('sheetBg').hidden = false; $('vLogin').hidden = v !== 'login'; $('vPerfil').hidden = v !== 'perfil'; };
+const fechar = () => { $('sheetBg').hidden = true; };
+$('sheetX').onclick = fechar; $('sheetBg').onclick = (e) => { if (e.target.id === 'sheetBg') fechar(); };
+$('bConta').onclick = () => { if (!sb) return toast('Sem internet: a nuvem não está disponível'); if (user) { $('pEmail').textContent = user.email; $('pNome').value = perfil?.nome || ''; $('pSenha').value = ''; $('pStats').textContent = `${lista.length} contagem(ns) salvas.`; abrir('perfil'); } else { abrir('login'); setTimeout(() => $('lEmail').focus(), 50); } };
+$('lnkEntrar').onclick = (e) => { e.preventDefault(); $('bConta').click(); };
+
+$('bLogin').onclick = async () => {
+  const email = $('lEmail').value.trim(), password = $('lSenha').value;
+  if (!email || !password) { $('lErro').textContent = 'Preencha e-mail e senha.'; return; }
+  $('bLogin').disabled = true; $('lErro').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  $('bLogin').disabled = false;
+  if (error) { $('lErro').textContent = /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : error.message; return; }
+  fechar(); toast('Bem-vinda! 👋');
+};
+$('lSenha').onkeydown = (e) => { if (e.key === 'Enter') $('bLogin').click(); };
+$('bSair').onclick = async () => { await sb.auth.signOut(); fechar(); toast('Você saiu da conta'); };
+$('bPerfil').onclick = async () => {
+  const nome = $('pNome').value.trim(), senha = $('pSenha').value;
+  if (senha && senha.length < 6) return toast('A senha precisa de 6 caracteres ou mais');
+  $('bPerfil').disabled = true;
+  const r1 = await sb.from('perfis').update({ nome }).eq('id', user.id);
+  const r2 = senha ? await sb.auth.updateUser({ password: senha }) : {};
+  $('bPerfil').disabled = false;
+  if (r1.error || r2.error) return toast('Não deu para salvar: ' + (r1.error || r2.error).message);
+  perfil = { ...perfil, nome }; pintarConta(); fechar(); toast(senha ? 'Nome e senha atualizados ✔' : 'Perfil salvo ✔');
+};
+
+function pintarConta() {
+  $('bConta').classList.toggle('on', !!user);
+  $('acctIco').textContent = user ? '🧪' : '👤';
+  $('acctNome').textContent = user ? (perfil?.nome || user.email.split('@')[0]) : 'Entrar';
+  $('saveBox').hidden = !user; $('saveHint').hidden = !!user || !sb; $('histCard').hidden = !user;
+  $('bSalvar').textContent = N.contagemId ? '💾 Atualizar contagem' : '💾 Salvar contagem';
+  $('avisoEdit').hidden = !N.contagemId; $('avisoTit').textContent = N.titulo || 'contagem salva';
+}
+async function aoEntrar(u) {
+  user = u;
+  if (!u) { perfil = null; lista = []; N.contagemId = null; pintarConta(); return; }
+  const { data } = await sb.from('perfis').select('*').eq('id', u.id).maybeSingle();
+  perfil = data || { nome: u.email.split('@')[0], prefs: {} };
+  const pf = perfil.prefs || {}; // preferências do perfil viram o padrão dos próximos quadrantes
+  if (pf.sens) S.pref.sens = pf.sens; if (pf.deadAuto != null) S.pref.deadAuto = pf.deadAuto; if (pf.deadThr) S.pref.deadThr = pf.deadThr;
+  if (pf.dil && !S.quads.some(q => q.has)) $('dil').value = pf.dil;
+  pintarConta(); carregarLista();
+}
+window.aoNovaContagem = () => { N.contagemId = null; N.titulo = ''; $('sTit').value = ''; $('sNotas').value = ''; pintarConta(); };
+$('bSairEdit').onclick = () => { $('bNew').click(); };
+
+const fmtData = (d) => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+async function carregarLista() {
+  const { data, error } = await sb.from('contagens').select('*, fotos(caminho, quadrante)').order('criado_em', { ascending: false }).limit(200);
+  if (error) { console.warn(error); return; }
+  lista = data; desenharLista();
+  // miniaturas (URLs assinadas, válidas por 1h)
+  const paths = lista.map(c => (c.fotos || []).sort((a, b) => a.quadrante - b.quadrante)[0]?.caminho).filter(Boolean);
+  if (!paths.length) return;
+  const { data: urls } = await sb.storage.from('fotos').createSignedUrls(paths, 3600);
+  const m = new Map((urls || []).map(u => [u.path, u.signedUrl]));
+  lista.forEach(c => { const p = (c.fotos || []).sort((a, b) => a.quadrante - b.quadrante)[0]?.caminho; c._thumb = m.get(p); });
+  desenharLista();
+}
+function desenharLista() {
+  const q = ($('hBusca').value || '').toLowerCase(), el = $('histList'); el.innerHTML = '';
+  const L = lista.filter(c => !q || (c.titulo || '').toLowerCase().includes(q) || (c.notas || '').toLowerCase().includes(q));
+  if (!L.length) { el.innerHTML = `<p class="tip" style="text-align:center;padding:14px 0">${lista.length ? 'Nada encontrado.' : 'Nenhuma contagem salva ainda. Faça uma contagem e toque em “Salvar”.'}</p>`; return; }
+  for (const c of L) {
+    const d = document.createElement('div'); d.className = 'hItem';
+    d.innerHTML = `<div class="th"></div><div class="tx"><div class="t1"></div><div class="t2"></div><div class="t3"></div></div><button class="del" title="Apagar">🗑️</button>`;
+    if (c._thumb) d.querySelector('.th').style.backgroundImage = `url("${c._thumb}")`;
+    d.querySelector('.t1').textContent = c.titulo || 'Contagem sem título';
+    d.querySelector('.t2').textContent = `${fmtData(c.criado_em)} · ${sci(+c.concentracao || 0)}/mL · ${c.viabilidade != null ? fmtN(+c.viabilidade, 1) + '% viáveis' : ''}`;
+    d.querySelector('.t3').textContent = c.notas || '';
+    d.onclick = (e) => { if (e.target.classList.contains('del')) return; abrirContagem(c); };
+    d.querySelector('.del').onclick = () => apagar(c);
+    el.appendChild(d);
+  }
+}
+$('hBusca').oninput = desenharLista;
+
+async function abrirContagem(c) {
+  if (S.quads.some(q => q.has) && !N.contagemId && !confirm('Abrir esta contagem? A contagem atual (não salva) será fechada.')) return;
+  const { data: fotos, error } = await sb.from('fotos').select('*').eq('contagem_id', c.id).order('quadrante');
+  if (error) return toast('Erro ao abrir: ' + error.message);
+  $('nq').value = c.n_quadrantes || Math.max(1, fotos.length); if (![...$('nq').options].some(o => o.value === $('nq').value)) { const o = new Option($('nq').value); $('nq').add(o); $('nq').value = o.value; }
+  $('dil').value = c.diluicao ?? 2; $('vol').value = c.volume_ml ?? '';
+  S.quads = []; S.cur = 0; ensureQuads();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  for (const f of fotos) {
+    const { data: blob, error: e2 } = await sb.storage.from('fotos').download(f.caminho);
+    if (e2) { toast('Não achei a foto do Q' + f.quadrante); continue; }
+    await loadInto(f.quadrante - 1, blob, f.quad, f);
+  }
+  N.contagemId = c.id; N.titulo = c.titulo || ''; $('sTit').value = c.titulo || ''; $('sNotas').value = c.notas || '';
+  pintarConta(); refreshAll(true); toast('Contagem aberta: pode corrigir e atualizar');
+}
+async function apagar(c) {
+  if (!confirm(`Apagar “${c.titulo || 'Contagem sem título'}” e as fotos dela? Não dá para desfazer.`)) return;
+  const paths = (c.fotos || []).map(f => f.caminho);
+  if (paths.length) await sb.storage.from('fotos').remove(paths);
+  const { error } = await sb.from('contagens').delete().eq('id', c.id);
+  if (error) return toast('Erro ao apagar: ' + error.message);
+  if (N.contagemId === c.id) window.aoNovaContagem();
+  toast('Apagada'); carregarLista();
+}
+const toBlob = (cv) => new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
+$('bSalvar').onclick = async () => {
+  const done = S.quads.map((q, i) => [q, i]).filter(([q]) => q.has);
+  if (!done.length) return toast('Tire pelo menos uma foto antes de salvar');
+  const b = $('bSalvar'); b.disabled = true; b.textContent = 'Salvando…';
+  try {
+    const R = results();
+    const row = { titulo: $('sTit').value.trim() || null, notas: $('sNotas').value.trim() || null, diluicao: R.dil, volume_ml: R.vol || null, n_quadrantes: S.quads.length,
+      vivas: R.V, mortas: R.M, media_vivas: R.media, concentracao: R.conc, viabilidade: R.V + R.M ? R.via : null, atualizado_em: new Date().toISOString() };
+    let id = N.contagemId;
+    if (id) { const { error } = await sb.from('contagens').update(row).eq('id', id); if (error) throw error; }
+    else { const { data, error } = await sb.from('contagens').insert(row).select('id').single(); if (error) throw error; id = data.id; }
+    const antigas = (await sb.from('fotos').select('caminho').eq('contagem_id', id)).data || [];
+    const fotos = [];
+    for (const [Q, i] of done) {
+      const caminho = `${user.id}/${id}/q${i + 1}.jpg`;
+      const { error } = await sb.storage.from('fotos').upload(caminho, await toBlob(Q.img), { contentType: 'image/jpeg', upsert: true });
+      if (error) throw error;
+      const r1 = (v) => Math.round(v * 10) / 10;
+      fotos.push({ contagem_id: id, quadrante: i + 1, caminho, largura: Q.W, altura: Q.H, quad: Q.quad.map(([x, y]) => [r1(x), r1(y)]), bordas: Q.bordas,
+        celulas: Q.cells.map(c => ({ x: r1(c.x), y: r1(c.y), r: r1(c.r), morta: !!c.dead, conta: !!c.count, manual: !!c.manual })),
+        auto_celulas: Q.origAuto || [], parametros: { rAuto: Q.rAuto, rUser: Q.rUser, sens: Q.sens, deadAuto: Q.deadAuto, deadThr: Q.deadThr },
+        vivas: Q.nV, mortas: Q.nM });
+    }
+    const novos = new Set(fotos.map(f => f.caminho)), sobra = antigas.map(a => a.caminho).filter(p => !novos.has(p));
+    if (sobra.length) await sb.storage.from('fotos').remove(sobra);
+    await sb.from('fotos').delete().eq('contagem_id', id);
+    const { error: ef } = await sb.from('fotos').insert(fotos); if (ef) throw ef;
+    const Q0 = S.quads[S.cur];
+    await sb.from('perfis').update({ prefs: { sens: Q0.sens, deadAuto: Q0.deadAuto, deadThr: Q0.deadThr, dil: R.dil } }).eq('id', user.id);
+    N.contagemId = id; N.titulo = row.titulo || '';
+    toast(antigas.length ? 'Contagem atualizada ✔' : 'Contagem salva no histórico ✔');
+    carregarLista();
+  } catch (e) { console.error(e); toast('Não deu para salvar: ' + (e.message || e)); }
+  b.disabled = false; pintarConta();
+};
+
+if (sb) {
+  const { data } = await sb.auth.getSession();
+  await aoEntrar(data.session?.user || null);
+  sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_IN' && user?.id === s?.user?.id) return; if (ev === 'TOKEN_REFRESHED') return; aoEntrar(s?.user || null); });
+} else pintarConta();
 </script>
 </body>
 </html>
